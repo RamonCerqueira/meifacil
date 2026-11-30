@@ -82,7 +82,7 @@
 }
 
 .erp-card {
-  @apply bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-xl shadow-xs;
+  @apply bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-xl shadow-sm;
 }
 
 .erp-header {
@@ -90,7 +90,7 @@
 }
 
 .erp-btn-primary {
-  @apply bg-slate-900 hover:bg-slate-800 dark:bg-blue-600 dark:hover:bg-blue-500 text-white font-semibold text-xs px-4 py-2.5 rounded-lg transition-colors shadow-xs;
+  @apply bg-slate-900 hover:bg-slate-800 dark:bg-blue-600 dark:hover:bg-blue-500 text-white font-semibold text-xs px-4 py-2.5 rounded-lg transition-colors shadow-sm;
 }
 
 .erp-btn-secondary {
