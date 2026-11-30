@@ -57,16 +57,25 @@ export default function Layout({ children }: LayoutProps) {
     }
   }
 
+  const isAdmin = Boolean(
+    (session?.user as any)?.isAdmin ||
+      (session?.user as any)?.cpfCnpj === '03207834566' ||
+      session?.user?.email?.toLowerCase() === 'ramonssa100@gmail.com'
+  )
+
   const navigation = [
-    { name: 'Dashboard', href: '/', icon: LayoutDashboard },
-    { name: 'Fiscal & DAS', href: '/fiscal', icon: Landmark },
-    { name: 'Transações', href: '/transactions', icon: Receipt },
+    ...(isAdmin
+      ? [{ name: 'Painel Admin 👑', href: '/admin', icon: Shield }]
+      : []),
+    { name: 'Copiloto MEI', href: '/', icon: LayoutDashboard },
+    { name: 'Cobrar Pix & Recibos', href: '/receipts', icon: FileCheck2 },
+    { name: 'Caixa PJ/PF & OFX', href: '/transactions', icon: Receipt },
+    { name: 'Fiscal, DAS & Crescer', href: '/fiscal', icon: Landmark },
     { name: 'Clientes', href: '/clients', icon: Users },
     { name: 'Serviços', href: '/services', icon: Briefcase },
-    { name: 'Recibos', href: '/receipts', icon: FileCheck2 },
-    { name: 'Meu CNPJ MEI', href: '/settings', icon: Building2 },
-    { name: 'Plano PRO ⚡', href: '/plans', icon: Crown },
-    { name: 'Ajuda & Guia MEI', href: '/help', icon: HelpCircle },
+    { name: 'Meu CNPJ & NFS-e', href: '/settings', icon: Building2 },
+    { name: 'Planos & Funil ⚡', href: '/plans', icon: Crown },
+    { name: 'Guia Anti-Multa', href: '/help', icon: HelpCircle },
   ]
 
   return (
@@ -137,15 +146,32 @@ export default function Layout({ children }: LayoutProps) {
         {/* User Profile & Theme Switcher Footer */}
         <div className="p-4 border-t border-slate-200/80 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-950/50 space-y-3">
           {/* Upgrade Banner */}
-          <div className="p-3 rounded-xl bg-gradient-to-br from-indigo-50 to-purple-50 dark:from-indigo-950/40 dark:to-purple-950/40 border border-indigo-100 dark:border-indigo-900/50 flex items-center justify-between">
+          <Link
+            href="/plans"
+            className="p-3 rounded-xl bg-gradient-to-br from-indigo-50 to-purple-50 dark:from-indigo-950/40 dark:to-purple-950/40 border border-indigo-100 dark:border-indigo-900/50 flex items-center justify-between hover:border-indigo-400 transition-all"
+          >
             <div className="flex items-center space-x-2">
               <Sparkles className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-              <span className="text-xs font-bold text-indigo-950 dark:text-indigo-200">Plano PRO MEI</span>
+              <span className="text-xs font-bold text-indigo-950 dark:text-indigo-200">
+                {(session?.user as any)?.plan === 'PREMIUM'
+                  ? 'Plano PREMIUM'
+                  : (session?.user as any)?.plan === 'PRO'
+                  ? 'Plano PRO MEI'
+                  : 'Plano Grátis'}
+              </span>
             </div>
-            <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 uppercase">
-              Ativo
+            <span
+              className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full uppercase border ${
+                (session?.user as any)?.plan === 'PRO' || (session?.user as any)?.plan === 'PREMIUM'
+                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
+                  : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30'
+              }`}
+            >
+              {(session?.user as any)?.plan === 'PRO' || (session?.user as any)?.plan === 'PREMIUM'
+                ? 'Ativo'
+                : 'Fazer Upgrade ⚡'}
             </span>
-          </div>
+          </Link>
 
           <div className="flex items-center justify-between pt-1">
             <div className="flex items-center space-x-3 min-w-0">

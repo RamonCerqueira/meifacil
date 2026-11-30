@@ -111,3 +111,106 @@ export async function sendDasReminderEmail(payload: DasReminderPayload): Promise
     return { success: false }
   }
 }
+
+export interface PasswordResetEmailPayload {
+  toEmail: string
+  userName: string
+  token: string
+  resetUrl: string
+}
+
+/**
+ * Envia o e-mail de recuperação de senha via Resend com código/token de 6 dígitos e link direto.
+ */
+export async function sendPasswordResetEmail(
+  payload: PasswordResetEmailPayload
+): Promise<{ success: boolean; id?: string; simulated?: boolean; error?: string }> {
+  const apiKey = process.env.RESEND_API_KEY
+  const fromAddress = process.env.RESEND_FROM_EMAIL || 'MEI Fácil <onboarding@resend.dev>'
+
+  const subject = `🔐 Código de Recuperação de Senha: ${payload.token} — MEI Fácil`
+
+  const htmlContent = `
+    <!DOCTYPE html>
+    <html>
+      <head>
+        <meta charset="utf-8" />
+        <style>
+          body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; background-color: #f8fafc; color: #0f172a; padding: 20px; }
+          .card { max-width: 560px; margin: 0 auto; background: #ffffff; border-radius: 20px; padding: 32px; border: 1px solid #e2e8f0; }
+          .header { text-align: center; margin-bottom: 24px; }
+          .badge { display: inline-block; padding: 6px 14px; border-radius: 9999px; font-weight: 800; font-size: 11px; text-transform: uppercase; background-color: #eef2ff; color: #4f46e5; }
+          .token-box { background: #0f172a; border-radius: 16px; padding: 20px; text-align: center; margin: 24px 0; }
+          .token-label { font-size: 11px; text-transform: uppercase; color: #94a3b8; font-weight: 700; letter-spacing: 0.08em; }
+          .token-code { font-size: 34px; font-weight: 900; color: #ffffff; letter-spacing: 0.25em; font-family: monospace; margin-top: 6px; }
+          .btn { display: block; width: 100%; box-sizing: border-box; text-align: center; background: #4f46e5; color: #ffffff !important; padding: 14px 20px; border-radius: 12px; font-weight: 800; text-decoration: none; margin-top: 20px; }
+          .footer { font-size: 11px; text-align: center; color: #64748b; margin-top: 24px; line-height: 1.5; }
+        </style>
+      </head>
+      <body>
+        <div class="card">
+          <div class="header">
+            <span class="badge">Segurança da Conta</span>
+            <h2 style="margin: 12px 0 4px;">Redefinição de Senha — MEI Fácil</h2>
+          </div>
+
+          <p>Olá, <strong>${payload.userName || 'Empreendedor MEI'}</strong>!</p>
+          <p>Recebemos uma solicitação para redefinir a senha da sua conta no <strong>MEI Fácil</strong>. Utilize o código de verificação de 6 dígitos abaixo ou clique no botão para criar uma nova senha:</p>
+
+          <div class="token-box">
+            <div class="token-label">Seu Token de Verificação (Válido por 30 min)</div>
+            <div class="token-code">${payload.token}</div>
+          </div>
+
+          <a href="${payload.resetUrl}" class="btn">
+            Redefinir Minha Senha Agora →
+          </a>
+
+          <p style="font-size: 12px; color: #475569; margin-top: 20px;">
+            Se você não solicitou a troca de senha, ignore este e-mail com segurança. Sua senha atual continuará funcionando normalmente.
+          </p>
+
+          <div class="footer">
+            MEI Fácil — O Copiloto Financeiro do MEI<br/>
+            Segurança criptografada e proteção LGPD.
+          </div>
+        </div>
+      </body>
+    </html>
+  `
+
+  if (!apiKey) {
+    console.log(
+      `[SIMULAÇÃO RESEND - RECUPERAÇÃO DE SENHA] Para: ${payload.toEmail} | Token: ${payload.token} | Link: ${payload.resetUrl}`
+    )
+    return { success: true, simulated: true }
+  }
+
+  try {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: fromAddress,
+        to: [payload.toEmail],
+        subject,
+        html: htmlContent,
+      }),
+    })
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      console.error('[RESEND PASSWORD RESET ERROR]', err)
+      return { success: false, error: err?.message || 'Falha ao enviar e-mail via Resend' }
+    }
+
+    const data = await res.json()
+    return { success: true, id: data.id }
+  } catch (error) {
+    console.error('[RESEND PASSWORD RESET EXCEPTION]', error)
+    return { success: false, error: 'Erro de conexão com Resend API' }
+  }
+}

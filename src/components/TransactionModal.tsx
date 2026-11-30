@@ -28,6 +28,7 @@ export default function TransactionModal({
   const [description, setDescription] = useState('')
   const [date, setDate] = useState(() => new Date().toISOString().split('T')[0])
   const [businessSector, setBusinessSector] = useState<'SERVICE' | 'COMMERCE' | 'INDUSTRY' | 'TRANSPORT'>('SERVICE')
+  const [isPersonal, setIsPersonal] = useState(false)
   const [clientId, setClientId] = useState(initialClientId)
   const [clients, setClients] = useState<Client[]>([])
   const [submitting, setSubmitting] = useState(false)
@@ -73,8 +74,9 @@ export default function TransactionModal({
           amount: parseFloat(amount),
           description: description.trim(),
           date: new Date(date),
-          category: 'Geral',
+          category: type === 'EXPENSE' && isPersonal ? 'Retirada Pessoal / PF' : 'Operacional PJ',
           businessSector: type === 'INCOME' ? businessSector : undefined,
+          isPersonal: type === 'EXPENSE' ? isPersonal : false,
           clientId: clientId || undefined,
         }),
       })
@@ -200,7 +202,7 @@ export default function TransactionModal({
           </div>
 
           {/* Setor Fiscal (Apenas se Receita) */}
-          {type === 'INCOME' && (
+          {type === 'INCOME' ? (
             <div className="space-y-1.5">
               <label className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center space-x-1">
                 <Building2 className="w-3.5 h-3.5 text-indigo-500" />
@@ -216,6 +218,41 @@ export default function TransactionModal({
                 <option value="INDUSTRY">Indústria (ICMS — 8% Isenção IRPF)</option>
                 <option value="TRANSPORT">Transporte (16% Isenção IRPF)</option>
               </select>
+            </div>
+          ) : (
+            <div className="space-y-2 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300 block">
+                Separação de Caixa: Conta do Negócio (PJ) x Pessoal (PF)
+              </span>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsPersonal(false)}
+                  className={`py-2 px-3 rounded-xl text-xs font-bold border transition-all ${
+                    !isPersonal
+                      ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                      : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700'
+                  }`}
+                >
+                  🏢 Despesa do Negócio (PJ)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsPersonal(true)}
+                  className={`py-2 px-3 rounded-xl text-xs font-bold border transition-all ${
+                    isPersonal
+                      ? 'bg-amber-600 text-white border-amber-600 shadow-xs'
+                      : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700'
+                  }`}
+                >
+                  🏠 Retirada Pessoal / PF
+                </button>
+              </div>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                {isPersonal
+                  ? 'Contabilizado como retirada pessoal/pró-labore (não reduz despesas dedutíveis do CNPJ).'
+                  : 'Custo operacional comprovado da empresa (entra no cálculo de lucro contábil e limite de 80%).'}
+              </p>
             </div>
           )}
 

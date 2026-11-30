@@ -80,7 +80,7 @@ export async function GET(request: Request) {
         } else {
           revenueBySector.SERVICE += amount
         }
-      } else if (tx.type === 'EXPENSE') {
+      } else if (tx.type === 'EXPENSE' && !tx.isPersonal) {
         totalExpensesYear += amount
       }
     })

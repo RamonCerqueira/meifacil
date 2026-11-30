@@ -21,14 +21,16 @@ export async function POST(req: NextRequest) {
           const userId = payment.metadata?.user_id;
 
           if (userId && paymentStatus === "approved") {
+            const targetPlan = payment.metadata?.plan === "PREMIUM" ? "PREMIUM" : "PRO";
+            const durationDays = Number(payment.metadata?.duration_days) || (Number(payment.transaction_amount) >= 200 ? 365 : 30);
             const expiresAt = new Date();
-            expiresAt.setDate(expiresAt.getDate() + 30); // Estende acesso PRO por 30 dias
+            expiresAt.setDate(expiresAt.getDate() + durationDays);
 
             await prisma.$transaction([
               prisma.user.update({
                 where: { id: userId },
                 data: {
-                  plan: "PRO",
+                  plan: targetPlan as any,
                   planExpiresAt: expiresAt,
                 },
               }),

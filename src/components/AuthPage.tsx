@@ -36,6 +36,8 @@ export default function AuthPage({ mode, onBack, onSuccess }: AuthPageProps) {
   const [isLoading, setIsLoading] = useState(false)
   const [isGoogleLoading, setIsGoogleLoading] = useState(false)
   const [documentType, setDocumentType] = useState<'cpf' | 'cnpj'>('cpf')
+  const [calcMonthlyRev, setCalcMonthlyRev] = useState<string>('5800')
+  const [calcFixedCost, setCalcFixedCost] = useState<string>('1400')
   const { theme, setTheme } = useTheme()
 
   const schema = mode === 'login' ? loginSchema : registerSchema
@@ -46,6 +48,11 @@ export default function AuthPage({ mode, onBack, onSuccess }: AuthPageProps) {
   const watchDocument = watch('cpfCnpj', '')
 
   const handleDocumentChange = (value: string) => {
+    // Se estiver no login e digitar letras ou @, mantém como e-mail sem formatar como CPF/CNPJ
+    if (mode === 'login' && /[a-zA-Z@]/.test(value)) {
+      setValue('cpfCnpj', value)
+      return
+    }
     const cleaned = value.replace(/[^\d]/g, '')
     if (cleaned.length <= 11) {
       setDocumentType('cpf')
@@ -145,21 +152,89 @@ export default function AuthPage({ mode, onBack, onSuccess }: AuthPageProps) {
 
         {/* Hero Central Text & Highlights */}
         <div className="relative z-10 my-12 lg:my-0 max-w-lg">
-          <div className="inline-flex items-center space-x-2 bg-indigo-500/10 border border-indigo-500/30 text-indigo-300 text-xs font-semibold px-3 py-1 rounded-full mb-6 backdrop-blur-md">
+          <div className="inline-flex items-center space-x-2 bg-indigo-500/10 border border-indigo-500/30 text-indigo-300 text-xs font-semibold px-3 py-1 rounded-full mb-4 backdrop-blur-md">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span>Gestão Contábil Inteligente para MEI</span>
+            <span>O Copiloto Financeiro do MEI</span>
           </div>
 
-          <h1 className="text-3xl lg:text-5xl font-black leading-tight mb-6 tracking-tight">
-            Descomplique suas finanças e cuide do seu{' '}
-            <span className="bg-gradient-to-r from-indigo-400 via-purple-300 to-pink-400 bg-clip-text text-transparent">
-              CNPJ MEI
+          <h1 className="text-3xl lg:text-4xl font-black leading-tight mb-4 tracking-tight">
+            Saiba quanto pode gastar, cobrar e faturar{' '}
+            <span className="bg-gradient-to-r from-indigo-400 via-purple-300 to-emerald-400 bg-clip-text text-transparent">
+              sem se enrolar com imposto
             </span>.
           </h1>
 
-          <p className="text-slate-300 text-base lg:text-lg mb-8 leading-relaxed">
-            Controle o teto de R$ 81 mil, emita recibos em PDF, acompanhe sua isenção de IRPF e fique em dia com a Receita Federal sem estresse.
+          <p className="text-slate-300 text-sm lg:text-base mb-6 leading-relaxed">
+            Em 5 minutos por semana, separe o dinheiro pessoal do negócio, cobre seus clientes por Pix no WhatsApp e projete seu caixa para os próximos 30, 60 e 90 dias.
           </p>
+
+          {/* Calculadora Gratuita de Aquisição: Teto, Pró-Labore e Saldo 30 dias */}
+          <div className="p-5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 space-y-4 mb-6">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-black uppercase tracking-wider text-emerald-300 flex items-center space-x-1.5">
+                <Calculator className="w-4 h-4" />
+                <span>Calculadora Rápida do MEI (Grátis)</span>
+              </span>
+              <span className="text-[10px] text-slate-300">Teto R$ 81.000/ano</span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-[11px] font-bold text-slate-300 block mb-1">
+                  Faturamento Médio / Mês (R$)
+                </label>
+                <input
+                  type="number"
+                  value={calcMonthlyRev}
+                  onChange={(e) => setCalcMonthlyRev(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-900/80 border border-white/20 text-white font-black text-sm"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] font-bold text-slate-300 block mb-1">
+                  Custos do Negócio / Mês (R$)
+                </label>
+                <input
+                  type="number"
+                  value={calcFixedCost}
+                  onChange={(e) => setCalcFixedCost(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-900/80 border border-white/20 text-white font-black text-sm"
+                />
+              </div>
+            </div>
+
+            {(() => {
+              const rev = parseFloat(calcMonthlyRev) || 0
+              const cost = parseFloat(calcFixedCost) || 0
+              const annualProj = rev * 12
+              const tetoPct = Math.min(150, (annualProj / 81000) * 100)
+              const proLabore = Math.max(0, (rev - cost - 86.05) * 0.8)
+              const balance30d = Math.max(0, rev - cost - 86.05)
+
+              return (
+                <div className="grid grid-cols-3 gap-2 pt-1 text-center">
+                  <div className="p-2.5 rounded-xl bg-slate-900/60 border border-white/10">
+                    <span className="text-[10px] text-slate-300 block">Uso do Teto Anual</span>
+                    <strong className={`text-sm font-black ${tetoPct > 100 ? 'text-rose-400' : 'text-emerald-400'}`}>
+                      {tetoPct.toFixed(0)}%
+                    </strong>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-slate-900/60 border border-white/10">
+                    <span className="text-[10px] text-slate-300 block">Pró-Labore Seguro</span>
+                    <strong className="text-sm font-black text-indigo-300">
+                      R$ {proLabore.toFixed(0)}
+                    </strong>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-slate-900/60 border border-white/10">
+                    <span className="text-[10px] text-slate-300 block">Saldo Líquido 30d</span>
+                    <strong className="text-sm font-black text-white">
+                      R$ {balance30d.toFixed(0)}
+                    </strong>
+                  </div>
+                </div>
+              )
+            })()}
+          </div>
 
           {/* Cards de Recursos */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -318,13 +393,15 @@ export default function AuthPage({ mode, onBack, onSuccess }: AuthPageProps) {
               </div>
             )}
 
-            {/* CPF / CNPJ */}
+            {/* E-mail ou CPF / CNPJ */}
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
-                CPF ou CNPJ
+                {mode === 'login' ? 'E-mail ou CPF / CNPJ' : 'CPF ou CNPJ'}
               </label>
               <div className="relative">
-                {documentType === 'cpf' ? (
+                {watchDocument?.includes('@') ? (
+                  <Mail className="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                ) : documentType === 'cpf' ? (
                   <User className="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 ) : (
                   <Building className="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -332,13 +409,19 @@ export default function AuthPage({ mode, onBack, onSuccess }: AuthPageProps) {
                 <input
                   {...register('cpfCnpj')}
                   type="text"
-                  placeholder={documentType === 'cpf' ? '000.000.000-00' : '00.000.000/0000-00'}
+                  placeholder={
+                    mode === 'login'
+                      ? 'ramonssa100@gmail.com ou 000.000.000-00'
+                      : documentType === 'cpf'
+                      ? '000.000.000-00'
+                      : '00.000.000/0000-00'
+                  }
                   value={watchDocument}
                   onChange={(e) => handleDocumentChange(e.target.value)}
                   className="w-full pl-11 pr-16 py-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all text-sm font-medium shadow-xs"
                 />
                 <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
-                  {documentType}
+                  {watchDocument?.includes('@') ? 'email' : documentType}
                 </span>
               </div>
               {errors.cpfCnpj && (
@@ -348,9 +431,19 @@ export default function AuthPage({ mode, onBack, onSuccess }: AuthPageProps) {
 
             {/* Senha */}
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
-                Senha
-              </label>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                  Senha
+                </label>
+                {mode === 'login' && (
+                  <a
+                    href="/forgot-password"
+                    className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline"
+                  >
+                    Esqueceu a senha?
+                  </a>
+                )}
+              </div>
               <div className="relative">
                 <Lock className="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input

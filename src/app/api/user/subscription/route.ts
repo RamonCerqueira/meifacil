@@ -32,13 +32,13 @@ export async function GET() {
       });
     }
 
-    // Verificar se o plano PRO expirou
-    const isPro = user.plan === "PRO" && (
-      !user.planExpiresAt || new Date(user.planExpiresAt) > new Date()
-    );
+    // Verificar se o plano PRO ou PREMIUM está ativo e dentro da validade
+    const isActivePaid =
+      (user.plan === "PRO" || user.plan === "PREMIUM") &&
+      (!user.planExpiresAt || new Date(user.planExpiresAt) > new Date());
 
     return NextResponse.json({
-      plan: isPro ? "PRO" : "FREE",
+      plan: isActivePaid ? user.plan : "FREE",
       planExpiresAt: user.planExpiresAt,
       payments: user.subscriptionPayments,
     });

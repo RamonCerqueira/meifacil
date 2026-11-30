@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import Layout from "@/components/Layout";
 import { downloadFiscalSummaryCSV } from "@/lib/export";
+import { generateAccountantDossierPDF, downloadPDF } from "@/lib/pdf";
 import {
   Landmark,
   Copy,
@@ -23,6 +24,9 @@ import {
   ExternalLink,
   Repeat2,
   Download,
+  TrendingUp,
+  Briefcase,
+  FileText,
 } from "lucide-react";
 
 interface DasMonth {
@@ -340,6 +344,28 @@ export default function FiscalPage() {
   const [paymentModal, setPaymentModal] = useState<DasMonth | null>(null);
   const [installmentModal, setInstallmentModal] = useState<DasMonth | null>(null);
   const [dasFilter, setDasFilter] = useState<'CURRENT' | 'PAID' | 'OVERDUE' | 'PENDING' | 'ALL'>('CURRENT');
+  const [simulatedAnnualRev, setSimulatedAnnualRev] = useState<string>('92000');
+
+  const handleDownloadDossierPDF = async () => {
+    if (!fiscal) return;
+    const userPlan = (session?.user as any)?.plan || "FREE";
+    if (userPlan === "FREE") {
+      if (
+        confirm(
+          "O Dossiê Contábil e Financeiro em PDF para Bancos e Contador é exclusivo dos planos PRO e PREMIUM.\n\nDeseja liberar seu acesso via Pix agora?"
+        )
+      ) {
+        router.push("/plans");
+      }
+      return;
+    }
+    try {
+      const pdfBytes = await generateAccountantDossierPDF(fiscal);
+      downloadPDF(pdfBytes, `Dossie_Contabil_MEI_${fiscal.targetYear}.pdf`);
+    } catch (err) {
+      console.error("Erro ao gerar Dossiê PDF:", err);
+    }
+  };
 
   useEffect(() => {
     if (status === "unauthenticated") {
@@ -526,11 +552,18 @@ export default function FiscalPage() {
 
           <div className="flex flex-wrap gap-2">
             <button
+              onClick={handleDownloadDossierPDF}
+              className="inline-flex items-center justify-center space-x-2 px-4 py-2.5 text-sm font-bold rounded-xl text-white bg-indigo-600 hover:bg-indigo-700 shadow-md shadow-indigo-500/20 transition-all"
+            >
+              <FileText className="w-4 h-4" />
+              <span>Dossiê p/ Contador & Crédito (PDF)</span>
+            </button>
+            <button
               onClick={() => downloadFiscalSummaryCSV(fiscal)}
               className="inline-flex items-center justify-center space-x-2 px-4 py-2.5 text-sm font-bold rounded-xl text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300/60 dark:border-slate-700 transition-all"
             >
               <Download className="w-4 h-4 text-indigo-500" />
-              <span>Exportar Relatório CSV</span>
+              <span>Exportar CSV</span>
             </button>
             <button
               onClick={copyDasnSummary}
@@ -1026,6 +1059,139 @@ export default function FiscalPage() {
               <p className="text-xl font-black text-slate-900 dark:text-white mt-1">
                 R$ {fiscal.purchaseLimit.purchaseLimit.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
               </p>
+            </div>
+          </div>
+        </div>
+
+        {/* 5. MÓDULO CRESCER COMO MEI: SIMULADOR DE DESENQUADRAMENTO, DOSSIÊ E CONTRATA+BRASIL */}
+        <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-purple-950 text-white shadow-xl border border-indigo-800/50 space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-4">
+            <div className="space-y-1">
+              <div className="flex items-center space-x-2">
+                <TrendingUp className="w-5 h-5 text-emerald-400" />
+                <h2 className="text-lg sm:text-xl font-black text-white">
+                  5. Módulo “Crescer como MEI” — Simulador de Transição & Oportunidades
+                </h2>
+              </div>
+              <p className="text-xs text-slate-300">
+                Planeje o crescimento sem multas surpresa: simule o desenquadramento (regra dos 20%), gere seu dossiê de crédito e acesse contratações públicas.
+              </p>
+            </div>
+
+            <button
+              onClick={handleDownloadDossierPDF}
+              className="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs flex items-center space-x-2 shrink-0 shadow-lg"
+            >
+              <FileText className="w-4 h-4" />
+              <span>Baixar Dossiê p/ Banco & Contador</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Simulador de Desenquadramento */}
+            <div className="p-5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 space-y-4">
+              <h3 className="text-sm font-black text-white flex items-center space-x-2">
+                <Calculator className="w-4 h-4 text-amber-400" />
+                <span>Simulador de Excesso de Faturamento (Teto R$ 81.000 vs R$ 97.200)</span>
+              </h3>
+              <div>
+                <label className="text-xs font-bold text-slate-200 block mb-1.5">
+                  Faturamento Anual Projetado (R$)
+                </label>
+                <input
+                  type="number"
+                  step="1000"
+                  value={simulatedAnnualRev}
+                  onChange={(e) => setSimulatedAnnualRev(e.target.value)}
+                  className="w-full px-4 py-2.5 rounded-xl bg-slate-900/80 border border-white/20 text-white font-black text-sm"
+                />
+              </div>
+
+              {(() => {
+                const simVal = parseFloat(simulatedAnnualRev) || 0;
+                const limit = fiscal.tetoStatus.annualLimit || 81000;
+                const limit20 = limit * 1.2; // R$ 97.200,00
+                const excess = Math.max(0, simVal - limit);
+                const rate = fiscal.user.defaultSector === "COMMERCE" ? 0.04 : 0.06;
+
+                if (simVal <= limit) {
+                  return (
+                    <div className="p-3.5 rounded-xl bg-emerald-500/20 border border-emerald-400/30 text-xs text-emerald-200 space-y-1">
+                      <p className="font-black">✓ Dentro do Limite MEI (Sem imposto extra)</p>
+                      <p>Você permanece no SIMEI pagando apenas o DAS fixo mensal.</p>
+                    </div>
+                  );
+                }
+
+                if (simVal <= limit20) {
+                  const complementaryDas = excess * rate;
+                  return (
+                    <div className="p-3.5 rounded-xl bg-amber-500/20 border border-amber-400/30 text-xs text-amber-100 space-y-1">
+                      <p className="font-black">
+                        ⚡ Excesso de até 20% (R$ {excess.toLocaleString("pt-BR", { minimumFractionDigits: 2 })} acima do teto)
+                      </p>
+                      <p>
+                        Você pagará um <strong>DAS Complementar estimado em R$ {complementaryDas.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</strong> em janeiro e migrará para Microempresa (Simples Nacional) a partir do próximo ano, sem efeito retroativo.
+                      </p>
+                    </div>
+                  );
+                }
+
+                const retroactiveTax = simVal * rate;
+                return (
+                  <div className="p-3.5 rounded-xl bg-rose-500/25 border border-rose-400/40 text-xs text-rose-100 space-y-1">
+                    <p className="font-black">
+                      🚨 Excesso superior a 20% (Ultrapassou R$ {limit20.toLocaleString("pt-BR", { minimumFractionDigits: 2 })})
+                    </p>
+                    <p>
+                      Atenção: O desenquadramento é <strong>retroativo a janeiro</strong>! Imposto Simples Nacional estimado sobre o ano todo: <strong>R$ {retroactiveTax.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</strong> + juros. Acione um contador antes de emitir a nota que ultrapassa esse valor.
+                    </p>
+                  </div>
+                );
+              })()}
+            </div>
+
+            {/* Checklist de Regularidade + Contrata+Brasil */}
+            <div className="space-y-4 flex flex-col justify-between">
+              <div className="p-5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 space-y-3">
+                <h3 className="text-sm font-black text-white">Checklist de Regularidade para Crédito Bancário</h3>
+                <ul className="space-y-2 text-xs text-slate-200">
+                  <li className="flex items-center space-x-2">
+                    <CheckCircle2 className={`w-4 h-4 ${fiscal.user.cpfCnpj ? "text-emerald-400" : "text-slate-500"}`} />
+                    <span>CNPJ MEI Ativo e confirmado ({fiscal.user.cpfCnpj || "Pendente"})</span>
+                  </li>
+                  <li className="flex items-center space-x-2">
+                    <CheckCircle2 className={`w-4 h-4 ${overdueCount === 0 ? "text-emerald-400" : "text-rose-400"}`} />
+                    <span>Guias DAS em dia ({overdueCount === 0 ? "0 em atraso" : `${overdueCount} em atraso`})</span>
+                  </li>
+                  <li className="flex items-center space-x-2">
+                    <CheckCircle2 className={`w-4 h-4 ${!fiscal.purchaseLimit.isExceeded ? "text-emerald-400" : "text-amber-400"}`} />
+                    <span>Trava de Compras 80% respeitada ({fiscal.purchaseLimit.usedPercentageOfRevenue.toFixed(0)}%)</span>
+                  </li>
+                </ul>
+              </div>
+
+              <a
+                href="https://www.gov.br/memp/pt-br/prospera-mei/contrata-brasil"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="p-5 rounded-2xl bg-gradient-to-r from-emerald-600/30 to-teal-600/30 border border-emerald-400/40 hover:border-emerald-300 transition-all flex items-center justify-between group"
+              >
+                <div className="flex items-center space-x-3">
+                  <div className="p-2.5 rounded-xl bg-emerald-500/20 text-emerald-300">
+                    <Briefcase className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h4 className="font-black text-sm text-white flex items-center space-x-1.5">
+                      <span>Contrata+Brasil (Governo Federal)</span>
+                      <ExternalLink className="w-3.5 h-3.5 text-emerald-300" />
+                    </h4>
+                    <p className="text-xs text-slate-200 mt-0.5">
+                      Receba oportunidades públicas para prestar serviços para prefeituras e órgãos públicos pelo seu CNAE e receba alertas via WhatsApp.
+                    </p>
+                  </div>
+                </div>
+              </a>
             </div>
           </div>
         </div>

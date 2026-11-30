@@ -245,3 +245,210 @@ export function downloadPDF(pdfBytes: Uint8Array, filename: string) {
   URL.revokeObjectURL(url)
 }
 
+export interface AccountantDossierData {
+  targetYear: number
+  user: {
+    name?: string
+    cpfCnpj?: string
+    openingDate?: string
+    defaultSector?: string
+  }
+  tetoStatus: {
+    annualLimit: number
+    grossRevenueYear: number
+    remainingAmount: number
+    usedPercentage: number
+  }
+  irpfResult: {
+    totalRevenue: number
+    totalExpenses: number
+    exemptProfit: number
+    accountingProfit: number
+    taxableIncome: number
+  }
+  purchaseLimit: {
+    totalExpenses: number
+    purchaseLimit: number
+    usedPercentageOfRevenue: number
+  }
+  dasnSummary: {
+    serviceRevenue: number
+    commerceIndustryRevenue: number
+    totalRevenue: number
+  }
+  paidMonthsCount: number
+}
+
+/**
+ * Gera o Dossiê Financeiro e Fiscal em PDF para Contador, Bancos e Análise de Crédito MEI.
+ */
+export async function generateAccountantDossierPDF(data: AccountantDossierData): Promise<Uint8Array> {
+  const pdfDoc = await PDFDocument.create()
+  const page = pdfDoc.addPage([595, 842]) // A4
+  const font = await pdfDoc.embedFont(StandardFonts.Helvetica)
+  const boldFont = await pdfDoc.embedFont(StandardFonts.HelveticaBold)
+
+  const { height } = page.getSize()
+  const margin = 48
+  let y = height - 60
+
+  const fmtBRL = (val: number) =>
+    `R$ ${(val || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+
+  page.drawText('DOSSIE CONTABIL E FINANCEIRO DO MEI', {
+    x: margin,
+    y,
+    size: 16,
+    font: boldFont,
+    color: rgb(0.18, 0.2, 0.55),
+  })
+
+  y -= 18
+  page.drawText(`Ano-Calendario Fiscal: ${data.targetYear} | Documento para Contador, Bancos e Credito`, {
+    x: margin,
+    y,
+    size: 9,
+    font,
+    color: rgb(0.35, 0.38, 0.45),
+  })
+
+  // 1. Identificação do Contribuinte
+  y -= 32
+  page.drawText('1. IDENTIFICACAO DO MICROEMPREENDEDOR INDIVIDUAL (SIMEI)', {
+    x: margin,
+    y,
+    size: 11,
+    font: boldFont,
+  })
+  y -= 18
+  page.drawText(`Razao Social / Titular: ${data.user.name || 'MEI Empreendedor'}`, { x: margin, y, size: 10, font })
+  y -= 15
+  page.drawText(`CNPJ / CPF: ${data.user.cpfCnpj || 'Nao informado'}`, { x: margin, y, size: 10, font })
+  y -= 15
+  page.drawText(`Setor Principal: ${data.user.defaultSector || 'SERVICE'} | Guias DAS Quitadas no Ano: ${data.paidMonthsCount}/12`, {
+    x: margin,
+    y,
+    size: 10,
+    font,
+  })
+
+  // 2. Resumo para Declaração Anual DASN-SIMEI
+  y -= 32
+  page.drawText('2. CONSOLIDADO PARA DECLARACAO ANUAL (DASN-SIMEI)', {
+    x: margin,
+    y,
+    size: 11,
+    font: boldFont,
+  })
+  y -= 18
+  page.drawText(`Receita Bruta de Prestacao de Servicos (ISS): ${fmtBRL(data.dasnSummary.serviceRevenue)}`, {
+    x: margin,
+    y,
+    size: 10,
+    font,
+  })
+  y -= 15
+  page.drawText(`Receita Bruta de Comercio / Industria (ICMS): ${fmtBRL(data.dasnSummary.commerceIndustryRevenue)}`, {
+    x: margin,
+    y,
+    size: 10,
+    font,
+  })
+  y -= 15
+  page.drawText(`Receita Bruta Total Auferida no Ano: ${fmtBRL(data.dasnSummary.totalRevenue)}`, {
+    x: margin,
+    y,
+    size: 10,
+    font: boldFont,
+  })
+  y -= 15
+  page.drawText(`Limite Anual Aplicavel: ${fmtBRL(data.tetoStatus.annualLimit)} (${data.tetoStatus.usedPercentage.toFixed(1)}% utilizado | Margem: ${fmtBRL(data.tetoStatus.remainingAmount)})`, {
+    x: margin,
+    y,
+    size: 9.5,
+    font,
+  })
+
+  // 3. Apuração de Lucro Isento e Tributável (IRPF Pessoa Física)
+  y -= 32
+  page.drawText('3. APURACAO DE LUCRO E ISENCAO IRPF (LC 123/2006 - ART. 14)', {
+    x: margin,
+    y,
+    size: 11,
+    font: boldFont,
+  })
+  y -= 18
+  page.drawText(`(+) Receita Bruta Total Anual: ${fmtBRL(data.irpfResult.totalRevenue)}`, { x: margin, y, size: 10, font })
+  y -= 15
+  page.drawText(`(-) Despesas Operacionais Comprovadas (PJ): ${fmtBRL(data.irpfResult.totalExpenses)}`, {
+    x: margin,
+    y,
+    size: 10,
+    font,
+  })
+  y -= 15
+  page.drawText(`(=) Lucro Contabil Efetivo: ${fmtBRL(data.irpfResult.accountingProfit)}`, {
+    x: margin,
+    y,
+    size: 10,
+    font: boldFont,
+  })
+  y -= 15
+  page.drawText(`Parcela Isenta e Nao Tributavel no IRPF (Presuncao Legal): ${fmtBRL(data.irpfResult.exemptProfit)}`, {
+    x: margin,
+    y,
+    size: 10,
+    font: boldFont,
+    color: rgb(0.05, 0.45, 0.25),
+  })
+  y -= 15
+  page.drawText(`Parcela Tributavel na Decl. Ajuste Anual PF: ${fmtBRL(data.irpfResult.taxableIncome)}`, {
+    x: margin,
+    y,
+    size: 10,
+    font,
+  })
+
+  // 4. Conformidade e Limite de Compras (80%)
+  y -= 32
+  page.drawText('4. INDICADORES DE REGULARIDADE E LIMITE DE COMPRAS (80%)', {
+    x: margin,
+    y,
+    size: 11,
+    font: boldFont,
+  })
+  y -= 18
+  page.drawText(`Limite Legal de Compras/Despesas (80% da Receita): ${fmtBRL(data.purchaseLimit.purchaseLimit)}`, {
+    x: margin,
+    y,
+    size: 10,
+    font,
+  })
+  y -= 15
+  page.drawText(`Indice de Comprometimento Operacional: ${data.purchaseLimit.usedPercentageOfRevenue.toFixed(1)}% da receita bruta`, {
+    x: margin,
+    y,
+    size: 10,
+    font,
+  })
+
+  y = 95
+  page.drawText('Relatorio emitido pelo Copiloto Financeiro MEI Facil — Pronto para conferencia contabil e comprovacao de renda.', {
+    x: margin,
+    y,
+    size: 8.5,
+    font,
+    color: rgb(0.45, 0.45, 0.45),
+  })
+  y -= 14
+  page.drawText(`Data de emissao: ${new Date().toLocaleDateString('pt-BR')} as ${new Date().toLocaleTimeString('pt-BR')}`, {
+    x: margin,
+    y,
+    size: 8,
+    font,
+    color: rgb(0.5, 0.5, 0.5),
+  })
+
+  return await pdfDoc.save()
+}
+

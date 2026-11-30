@@ -8,6 +8,6 @@ export default withAuth({
 
 export const config = {
   matcher: [
-    '/((?!api/auth|login|register|_next/static|_next/image|favicon.ico).*)',
+    '/((?!api/auth|api/webhooks|api/cron|login|register|forgot-password|reset-password|manifest.json|_next/static|_next/image|favicon.ico).*)',
   ],
 }

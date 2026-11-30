@@ -42,12 +42,18 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    const txAmount = Number(formData.transaction_amount) || 39.90;
+    const isAnnual = txAmount >= 250;
+    const isPremium = txAmount === 69.90 || txAmount >= 450;
+    const targetPlan = isPremium ? "PREMIUM" : "PRO";
+    const durationDays = isAnnual ? 365 : 30;
+
     // Configura o pagamento no Mercado Pago
     const paymentData = {
       body: {
-        transaction_amount: Number(formData.transaction_amount) || 29.90,
+        transaction_amount: txAmount,
         token: formData.token,
-        description: formData.description || "Assinatura Plano PRO - MEI Fácil",
+        description: formData.description || `Assinatura Plano ${targetPlan} - MEI Fácil`,
         installments: Number(formData.installments) || 1,
         payment_method_id: formData.payment_method_id,
         issuer_id: formData.issuer_id,
@@ -62,7 +68,8 @@ export async function POST(req: NextRequest) {
         },
         metadata: {
           user_id: targetUserId,
-          plan: "PRO",
+          plan: targetPlan,
+          duration_days: durationDays,
         },
       },
     };
@@ -71,19 +78,19 @@ export async function POST(req: NextRequest) {
 
     const paymentId = String(paymentResponse.id);
     const paymentStatus = paymentResponse.status || "pending";
-    const amount = paymentResponse.transaction_amount || 29.90;
+    const amount = paymentResponse.transaction_amount || txAmount;
     const paymentMethod = paymentResponse.payment_method_id || formData.payment_method_id;
 
     // Se o pagamento for aprovado imediatamente (Cartão de Crédito)
     if (paymentStatus === "approved") {
       const expiresAt = new Date();
-      expiresAt.setDate(expiresAt.getDate() + 30); // 30 dias de acesso PRO
+      expiresAt.setDate(expiresAt.getDate() + durationDays);
 
       await prisma.$transaction([
         prisma.user.update({
           where: { id: targetUserId },
           data: {
-            plan: "PRO",
+            plan: targetPlan as any,
             planExpiresAt: expiresAt,
           },
         }),

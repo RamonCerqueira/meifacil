@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { transactionSchema } from '@/lib/validations'
+import { PLAN_LIMITS, PlanType } from '@/lib/plans'
 import { z } from 'zod'
 
 export async function GET() {
@@ -36,6 +37,33 @@ export async function POST(request: Request) {
     const userId = session.user.id
 
     try {
+      const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { plan: true, planExpiresAt: true },
+      })
+      const activePlan: PlanType =
+        (user?.plan === 'PRO' || user?.plan === 'PREMIUM') &&
+        (!user.planExpiresAt || new Date(user.planExpiresAt) > new Date())
+          ? (user.plan as PlanType)
+          : 'FREE'
+
+      if (activePlan === 'FREE') {
+        const now = new Date()
+        const monthStart = new Date(now.getFullYear(), now.getMonth(), 1)
+        const txThisMonth = await prisma.transaction.count({
+          where: { userId, createdAt: { gte: monthStart } },
+        })
+        if (txThisMonth >= PLAN_LIMITS.FREE.maxTransactions) {
+          return NextResponse.json(
+            {
+              error: `Você atingiu o limite de ${PLAN_LIMITS.FREE.maxTransactions} lançamentos/mês do plano Grátis. Assine o Plano PRO para lançamentos ilimitados!`,
+              upgradeRequired: true,
+            },
+            { status: 403 }
+          )
+        }
+      }
+
       const newTransaction = await prisma.transaction.create({
         data: {
           ...validatedData,
@@ -43,6 +71,8 @@ export async function POST(request: Request) {
           clientId: validatedData.clientId || null,
           serviceId: validatedData.serviceId || null,
           businessSector: validatedData.businessSector || 'SERVICE',
+          isPersonal: Boolean(validatedData.isPersonal),
+          externalId: validatedData.externalId || null,
         },
         include: { client: true, service: true },
       })

@@ -1,0 +1,11 @@
+{
+  "name": "MEI Fácil — O Copiloto Financeiro do MEI",
+  "short_name": "MEI Fácil",
+  "description": "Saiba quanto pode gastar hoje, quem precisa cobrar por Pix e se corre risco com o DAS ou teto.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#4f46e5",
+  "orientation": "portrait"
+}
+

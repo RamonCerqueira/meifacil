@@ -6,8 +6,14 @@ import { Providers } from "./providers";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "MEI Fácil - Gestão Financeira para MEIs",
-  description: "Plataforma completa de gestão financeira para Microempreendedores Individuais (MEIs)",
+  title: "MEI Fácil — O Copiloto Financeiro do MEI",
+  description: "Saiba quanto pode gastar hoje, quem precisa cobrar por Pix e se corre risco com o DAS ou teto anual do MEI.",
+  manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "MEI Fácil",
+  },
 };
 
 export default function RootLayout({

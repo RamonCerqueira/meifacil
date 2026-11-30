@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { clientSchema } from '@/lib/validations'
+import { PLAN_LIMITS, PlanType } from '@/lib/plans'
 import { z } from 'zod'
 
 export async function GET() {
@@ -36,6 +37,31 @@ export async function POST(request: Request) {
     const userId = session?.user?.id || 'demo-user-id'
 
     try {
+      if (session?.user?.id) {
+        const user = await prisma.user.findUnique({
+          where: { id: userId },
+          select: { plan: true, planExpiresAt: true },
+        })
+        const activePlan: PlanType =
+          (user?.plan === 'PRO' || user?.plan === 'PREMIUM') &&
+          (!user.planExpiresAt || new Date(user.planExpiresAt) > new Date())
+            ? (user.plan as PlanType)
+            : 'FREE'
+
+        if (activePlan === 'FREE') {
+          const clientCount = await prisma.client.count({ where: { userId } })
+          if (clientCount >= PLAN_LIMITS.FREE.maxClients) {
+            return NextResponse.json(
+              {
+                error: `O Plano Grátis permite cadastrar no máximo ${PLAN_LIMITS.FREE.maxClients} clientes. Assine o Plano PRO para cadastrar clientes ilimitados!`,
+                upgradeRequired: true,
+              },
+              { status: 403 }
+            )
+          }
+        }
+      }
+
       const newClient = await prisma.client.create({
         data: {
           ...validatedData,

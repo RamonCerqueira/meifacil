@@ -36,9 +36,12 @@ export const cpfCnpjValidator = z.string().refine(validateCpfCnpj, {
 
 // Auth schemas
 export const loginSchema = z.object({
-  cpfCnpj: z.string().min(1, 'CPF ou CNPJ é obrigatório').refine(validateCpfCnpj, {
-    message: 'CPF ou CNPJ inválido'
-  }),
+  cpfCnpj: z
+    .string()
+    .min(1, 'E-mail ou CPF/CNPJ é obrigatório')
+    .refine((val) => val.includes('@') || validateCpfCnpj(val), {
+      message: 'Informe um E-mail ou CPF/CNPJ válido',
+    }),
   password: z.string().min(6, 'Senha deve ter pelo menos 6 caracteres'),
 })
 
@@ -81,6 +84,8 @@ export const transactionSchema = z.object({
   date: z.coerce.date(),
   category: z.string().optional(),
   businessSector: z.enum(['SERVICE', 'COMMERCE', 'INDUSTRY', 'TRANSPORT']).optional(),
+  isPersonal: z.boolean().optional(),
+  externalId: z.string().optional(),
   clientId: z.string().optional(),
   serviceId: z.string().optional(),
 })
@@ -89,8 +94,10 @@ export const transactionSchema = z.object({
 export const receiptSchema = z.object({
   amount: z.number().min(0.01, 'Valor deve ser maior que zero'),
   description: z.string().min(2, 'Descrição deve ter pelo menos 2 caracteres'),
-  issueDate: z.date(),
-  dueDate: z.date().optional(),
+  issueDate: z.coerce.date(),
+  dueDate: z.coerce.date().optional(),
+  status: z.enum(['PENDING', 'PAID', 'OVERDUE', 'CANCELLED']).optional(),
+  pixKey: z.string().optional(),
   clientId: z.string().min(1, 'Cliente é obrigatório'),
   serviceId: z.string().optional(),
 })
