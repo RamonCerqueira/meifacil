@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Layout from "@/components/Layout";
 import { PlanUpgradeCard } from "@/components/PlanUpgradeCard";
-import { Crown, ShieldCheck, BarChart3, Target, Users, Zap } from "lucide-react";
+import { CreditCard, ShieldCheck, BarChart3, Target, Users, Zap } from "lucide-react";
 
 export default function PlansPage() {
   const [metrics, setMetrics] = useState<any>(null);
@@ -19,123 +19,103 @@ export default function PlansPage() {
 
   return (
     <Layout>
-      <div className="space-y-8 max-w-6xl mx-auto">
-        {/* CABEÇALHO */}
-        <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-indigo-900 via-purple-950 to-slate-900 text-white shadow-xl border border-indigo-800/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="space-y-6 max-w-6xl mx-auto">
+        {/* CABEÇALHO CORPORATIVO */}
+        <div className="p-6 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center space-x-2">
-              <div className="p-2.5 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-500/40">
-                <Crown className="w-6 h-6" />
-              </div>
-              <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
-                Planos, Assinaturas & Métricas de Conversão
+              <CreditCard className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+              <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
+                Licenciamento Operacional & Planos Corporativos
               </h1>
             </div>
-            <p className="text-sm text-slate-300 max-w-2xl">
-              “Em 5 minutos por semana, o MEI sabe quanto pode gastar, quem precisa cobrar e se corre risco com o DAS ou teto.”
+            <p className="text-xs text-slate-500 dark:text-slate-400 max-w-2xl">
+              Habilite módulos de escrituração contábil ilimitada, conciliação bancária OFX/CSV, projeção de fluxo de caixa e dossiê para instituições financeiras.
             </p>
           </div>
 
-          <div className="flex items-center space-x-2 bg-white/10 px-4 py-2 rounded-2xl border border-white/10 text-xs font-bold text-emerald-300 shrink-0">
-            <ShieldCheck className="w-4 h-4" />
-            <span>Checkout Transparente Pix & Cartão</span>
+          <div className="flex items-center space-x-2 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 shrink-0">
+            <ShieldCheck className="w-4 h-4 text-emerald-600" />
+            <span>Liquidação via Pix Direto ou Cartão</span>
           </div>
         </div>
 
-        {/* CARD DE UPGRADE DE PLANO (GRÁTIS / PRO / PREMIUM) */}
+        {/* PLANOS E CHECKOUT */}
         <PlanUpgradeCard />
 
-        {/* PAINEL DE MÉTRICAS DE PRODUTO & FUNIL DE ASSINATURAS */}
+        {/* INDICADORES DE ATIVAÇÃO E CONVERSÃO */}
         {fm && (
-          <div className="p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-6">
+          <div className="p-6 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
               <div>
                 <div className="flex items-center space-x-2">
-                  <BarChart3 className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-                  <h2 className="text-lg font-black text-slate-900 dark:text-white">
-                    Métricas de Produto & Funil de Assinaturas SaaS
+                  <BarChart3 className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                  <h2 className="text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white">
+                    Métricas de Implantação e Licenciamento
                   </h2>
                 </div>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Acompanhamento em tempo real das metas de ativação no Dia 1, retenção e conversão para Pro.
+                  Indicadores operacionais de ativação cadastral, escrituração e receita recorrente.
                 </p>
               </div>
-              <span className="px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 text-xs font-black">
-                MRR Estimado: R$ {fm.mrr.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+              <span className="px-3 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-mono font-bold border border-slate-200 dark:border-slate-700">
+                MRR Consolidado: R$ {fm.mrr.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
               </span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/70 space-y-1">
-                <div className="flex items-center justify-between text-xs font-bold text-slate-500">
-                  <span>Cadastro → CNPJ Confirmado</span>
-                  <Users className="w-4 h-4 text-indigo-500" />
+              <div className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-1">
+                <div className="flex items-center justify-between text-[11px] font-bold uppercase text-slate-500">
+                  <span>Credenciamento CNPJ</span>
+                  <Users className="w-3.5 h-3.5 text-blue-600" />
                 </div>
-                <p className="text-2xl font-black text-slate-900 dark:text-white">
+                <p className="text-2xl font-mono font-bold text-slate-900 dark:text-white">
                   {fm.cnpjConfirmedRate}%
                 </p>
                 <p className="text-[11px] text-slate-400">
-                  Meta inicial: {fm.targets.onboardingRate}% ({fm.cnpjConfirmed}/{fm.totalSignups} contas)
+                  Referência: {fm.targets.onboardingRate}% ({fm.cnpjConfirmed}/{fm.totalSignups} contas)
                 </p>
               </div>
 
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/70 space-y-1">
-                <div className="flex items-center justify-between text-xs font-bold text-slate-500">
-                  <span>Ativação: 3 Lançamentos (Dia 1)</span>
-                  <Zap className="w-4 h-4 text-emerald-500" />
+              <div className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-1">
+                <div className="flex items-center justify-between text-[11px] font-bold uppercase text-slate-500">
+                  <span>Implantação (3+ Reg.)</span>
+                  <Zap className="w-3.5 h-3.5 text-emerald-600" />
                 </div>
-                <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
+                <p className="text-2xl font-mono font-bold text-emerald-700 dark:text-emerald-400">
                   {fm.day1ThreeTxRate}%
                 </p>
                 <p className="text-[11px] text-slate-400">
-                  Meta: {fm.targets.day1ThreeTxRate}% ({fm.day1ThreeTxUsers} usuários ativos)
+                  Referência: {fm.targets.day1ThreeTxRate}% ({fm.day1ThreeTxUsers} ativos)
                 </p>
               </div>
 
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/70 space-y-1">
-                <div className="flex items-center justify-between text-xs font-bold text-slate-500">
-                  <span>Conversão Grátis → Pro</span>
-                  <Target className="w-4 h-4 text-purple-500" />
+              <div className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-1">
+                <div className="flex items-center justify-between text-[11px] font-bold uppercase text-slate-500">
+                  <span>Taxa de Licenciamento</span>
+                  <Target className="w-3.5 h-3.5 text-blue-600" />
                 </div>
-                <p className="text-2xl font-black text-purple-600 dark:text-purple-400">
+                <p className="text-2xl font-mono font-bold text-slate-900 dark:text-white">
                   {fm.conversionRate}%
                 </p>
                 <p className="text-[11px] text-slate-400">
-                  Meta: 10%–15% ({fm.proSubscribers} assinantes Pro)
+                  Referência: 10%–15% ({fm.proSubscribers} licenças)
                 </p>
               </div>
 
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/70 space-y-1">
-                <div className="flex items-center justify-between text-xs font-bold text-slate-500">
+              <div className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-1">
+                <div className="flex items-center justify-between text-[11px] font-bold uppercase text-slate-500">
                   <span>Ticket Médio (ARPU)</span>
-                  <Crown className="w-4 h-4 text-amber-500" />
+                  <CreditCard className="w-3.5 h-3.5 text-slate-500" />
                 </div>
-                <p className="text-2xl font-black text-slate-900 dark:text-white">
+                <p className="text-2xl font-mono font-bold text-slate-900 dark:text-white">
                   R$ {fm.arpu.toFixed(2).replace(".", ",")}
                 </p>
                 <p className="text-[11px] text-slate-400">
-                  Meta de Churn &lt; {fm.targets.maxMonthlyChurn}% após 3º mês
+                  Retenção alvo &gt; {100 - fm.targets.maxMonthlyChurn}%
                 </p>
               </div>
             </div>
-
-            {fm.channelBreakdown && (
-              <div className="pt-2">
-                <span className="text-xs font-extrabold uppercase tracking-wider text-slate-400 block mb-2">
-                  Origem de Aquisição dos MEIs
-                </span>
-                <div className="flex flex-wrap gap-2">
-                  {Object.entries(fm.channelBreakdown).map(([ch, count]) => (
-                    <span
-                      key={ch}
-                      className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-300"
-                    >
-                      {ch}: <strong>{String(count)}</strong>
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
         )}
       </div>

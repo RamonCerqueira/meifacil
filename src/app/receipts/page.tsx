@@ -15,11 +15,8 @@ import {
   Copy,
   Check,
   CheckCircle2,
-  Clock,
-  AlertTriangle,
   Plus,
   Trash2,
-  Wallet,
 } from "lucide-react";
 
 interface Client {
@@ -61,7 +58,6 @@ export default function ReceiptsPage() {
   const [activeTab, setActiveTab] = useState<"RECEIVABLES" | "NEW">("RECEIVABLES");
   const [statusFilter, setStatusFilter] = useState<"ALL" | "PENDING" | "OVERDUE" | "PAID">("ALL");
 
-  // Form state
   const [selectedClientId, setSelectedClientId] = useState("");
   const [selectedServiceId, setSelectedServiceId] = useState("");
   const [description, setDescription] = useState("");
@@ -128,7 +124,7 @@ export default function ReceiptsPage() {
   const handleCreateReceivable = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedClientId || !description || !amount) {
-      alert("Selecione um cliente, descrição e valor.");
+      alert("Selecione o cliente tomador, histórico e valor.");
       return;
     }
 
@@ -158,11 +154,11 @@ export default function ReceiptsPage() {
       } else {
         const err = await res.json();
         if (err.upgradeRequired) {
-          if (confirm(`${err.error}\n\nDeseja conhecer o Plano PRO agora?`)) {
+          if (confirm(`${err.error}\n\nDeseja acessar o módulo de licenciamento PRO agora?`)) {
             router.push("/plans");
           }
         } else {
-          alert(err.error || "Erro ao registrar cobrança.");
+          alert(err.error || "Erro ao registrar título.");
         }
       }
     } catch (err) {
@@ -192,7 +188,7 @@ export default function ReceiptsPage() {
   };
 
   const handleDeleteReceivable = async (id: string) => {
-    if (!confirm("Deseja realmente excluir esta cobrança/recibo?")) return;
+    if (!confirm("Confirma a exclusão deste título da carteira de recebíveis?")) return;
     try {
       await fetch(`/api/receipts?id=${id}`, { method: "DELETE" });
       setReceivables((prev) => prev.filter((r) => r.id !== id));
@@ -243,7 +239,7 @@ export default function ReceiptsPage() {
   const handleCopyPix = (item: ReceivableItem) => {
     const payload = getItemPixPayload(item);
     if (!payload) {
-      alert("Configure sua Chave Pix em Meu CNPJ MEI ou no formulário para gerar o Pix Copia e Cola.");
+      alert("Configure sua Chave Pix em Parâmetros & NFS-e para gerar o código BR Code EMV.");
       return;
     }
     navigator.clipboard.writeText(payload);
@@ -269,8 +265,8 @@ export default function ReceiptsPage() {
 
   if (status === "loading" || loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950">
-        <div className="animate-spin rounded-full h-12 w-12 border-4 border-indigo-600 border-t-transparent" />
+      <div className="min-h-screen flex items-center justify-center bg-[#f4f6f9] dark:bg-[#0b0f19]">
+        <div className="animate-spin rounded-full h-8 w-8 border-2 border-blue-600 border-t-transparent" />
       </div>
     );
   }
@@ -279,122 +275,102 @@ export default function ReceiptsPage() {
 
   return (
     <Layout>
-      <div className="space-y-8">
-        {/* CABEÇALHO */}
-        <div className="p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="space-y-6">
+        {/* CABEÇALHO CORPORATIVO */}
+        <div className="p-6 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center space-x-2">
-              <div className="p-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400">
-                <FileCheck2 className="w-6 h-6" />
-              </div>
-              <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
-                Contas a Receber, Cobrança Pix & Recibos
+              <FileCheck2 className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+              <h1 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
+                Gestão de Contas a Receber, Liquidação Pix & Recibos
               </h1>
             </div>
-            <p className="text-sm text-slate-500 dark:text-slate-400 max-w-2xl">
-              Painel <strong>“Quem me deve”</strong> com geração automática de Pix Copia e Cola, disparo por WhatsApp e baixa integrada ao Livro Caixa.
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Controle de carteira de títulos, geração de payload EMV Banco Central (Pix Copia e Cola) e baixa automática no Livro Caixa.
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               onClick={() => setActiveTab("RECEIVABLES")}
-              className={`px-4 py-2.5 rounded-xl text-xs font-black transition-all ${
+              className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors ${
                 activeTab === "RECEIVABLES"
-                  ? "bg-indigo-600 text-white shadow-md shadow-indigo-500/20"
+                  ? "bg-slate-900 dark:bg-blue-600 text-white"
                   : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
               }`}
             >
-              Painel Quem Me Deve ({receivables.filter((r) => r.status !== "PAID").length})
+              Carteira de Títulos ({receivables.filter((r) => r.status !== "PAID").length})
             </button>
             <button
               onClick={() => setActiveTab("NEW")}
-              className={`px-4 py-2.5 rounded-xl text-xs font-black transition-all flex items-center space-x-1.5 ${
+              className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center space-x-1.5 ${
                 activeTab === "NEW"
-                  ? "bg-emerald-600 text-white shadow-md shadow-emerald-500/20"
-                  : "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800"
+                  ? "bg-blue-600 text-white"
+                  : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700"
               }`}
             >
-              <Plus className="w-4 h-4" />
-              <span>Nova Cobrança Pix / Recibo</span>
+              <Plus className="w-3.5 h-3.5" />
+              <span>Emitir Título / Recibo</span>
             </button>
           </div>
         </div>
 
-        {/* CARDS RESUMO "QUEM ME DEVE" */}
+        {/* POSIÇÃO DA CARTEIRA DE RECEBÍVEIS */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs flex items-center justify-between">
-            <div>
-              <span className="text-xs font-extrabold uppercase tracking-wider text-rose-500 block">
-                Clientes em Atraso
-              </span>
-              <p className="text-2xl font-black text-rose-600 dark:text-rose-400 mt-1">
-                R$ {totals.overdue.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
-              </p>
-              <span className="text-[11px] text-slate-400">Cobrar hoje pelo WhatsApp</span>
-            </div>
-            <div className="p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400">
-              <AlertTriangle className="w-6 h-6" />
-            </div>
+          <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-rose-600 block">
+              Títulos Vencidos (Inadimplência)
+            </span>
+            <p className="text-2xl font-mono font-bold text-rose-700 dark:text-rose-400 mt-1 tabular-nums">
+              R$ {totals.overdue.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+            </p>
+            <span className="text-[11px] text-slate-500">Acionar cobrança via WhatsApp</span>
           </div>
 
-          <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs flex items-center justify-between">
-            <div>
-              <span className="text-xs font-extrabold uppercase tracking-wider text-amber-500 block">
-                A Receber no Prazo
-              </span>
-              <p className="text-2xl font-black text-amber-600 dark:text-amber-400 mt-1">
-                R$ {totals.pending.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
-              </p>
-              <span className="text-[11px] text-slate-400">Entra no fluxo projetado</span>
-            </div>
-            <div className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400">
-              <Clock className="w-6 h-6" />
-            </div>
+          <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-amber-600 block">
+              A Vencer (Carteira Normal)
+            </span>
+            <p className="text-2xl font-mono font-bold text-slate-900 dark:text-white mt-1 tabular-nums">
+              R$ {totals.pending.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+            </p>
+            <span className="text-[11px] text-slate-500">Provisionado no fluxo de caixa</span>
           </div>
 
-          <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs flex items-center justify-between">
-            <div>
-              <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-500 block">
-                Total Recebido (Baixado)
-              </span>
-              <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
-                R$ {totals.paid.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
-              </p>
-              <span className="text-[11px] text-slate-400">Integrado ao Livro Caixa</span>
-            </div>
-            <div className="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400">
-              <Wallet className="w-6 h-6" />
-            </div>
+          <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 block">
+              Liquidado & Escriturado
+            </span>
+            <p className="text-2xl font-mono font-bold text-emerald-700 dark:text-emerald-400 mt-1 tabular-nums">
+              R$ {totals.paid.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+            </p>
+            <span className="text-[11px] text-slate-500">Conciliado no Livro Caixa PJ</span>
           </div>
         </div>
 
         {activeTab === "RECEIVABLES" ? (
-          <div className="p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
+          <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+            <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h2 className="text-lg font-black text-slate-900 dark:text-white">
-                  Lista de Cobranças & Recibos Emitidos
+                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">
+                  Relação de Títulos e Documentos de Cobrança
                 </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Envie o lembrete com código Pix no WhatsApp do cliente ou dê baixa em 1 clique quando receber.
-                </p>
               </div>
 
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-lg">
                 {[
-                  { id: "ALL", label: "Todas" },
-                  { id: "OVERDUE", label: "Atrasadas" },
+                  { id: "ALL", label: "Todos" },
+                  { id: "OVERDUE", label: "Vencidos" },
                   { id: "PENDING", label: "A Vencer" },
-                  { id: "PAID", label: "Recebidas" },
+                  { id: "PAID", label: "Liquidados" },
                 ].map((f) => (
                   <button
                     key={f.id}
                     onClick={() => setStatusFilter(f.id as any)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                    className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors ${
                       statusFilter === f.id
-                        ? "bg-indigo-600 text-white"
-                        : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
+                        ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs"
+                        : "text-slate-600 dark:text-slate-400"
                     }`}
                   >
                     {f.label}
@@ -404,157 +380,170 @@ export default function ReceiptsPage() {
             </div>
 
             {filteredReceivables.length === 0 ? (
-              <div className="p-12 text-center space-y-3">
-                <QrCode className="w-12 h-12 mx-auto text-slate-300 dark:text-slate-600" />
-                <p className="text-base font-bold text-slate-700 dark:text-slate-300">
-                  Nenhuma cobrança ou recibo nesta visualização.
-                </p>
-                <p className="text-xs text-slate-400 max-w-md mx-auto">
-                  Crie uma cobrança com vencimento e Chave Pix para enviar ao seu cliente pelo WhatsApp e acompanhar quem te deve.
+              <div className="p-10 text-center space-y-3">
+                <p className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+                  Nenhum título localizado sob o filtro selecionado.
                 </p>
                 <button
                   onClick={() => setActiveTab("NEW")}
-                  className="inline-flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md"
+                  className="inline-flex items-center space-x-1.5 px-4 py-2 rounded-lg bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold"
                 >
-                  <Plus className="w-4 h-4" />
-                  <span>Criar Primeira Cobrança Pix</span>
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Emitir Novo Título / Recibo</span>
                 </button>
               </div>
             ) : (
-              <div className="space-y-3">
-                {filteredReceivables.map((item) => {
-                  const pixPayload = getItemPixPayload(item);
-                  const waUrl = buildWhatsAppChargeUrl({
-                    phone: item.client?.phone,
-                    clientName: item.client?.name || "Cliente",
-                    issuerName: issuerName || session.user.name || "MEI",
-                    description: item.description,
-                    amount: Number(item.amount),
-                    dueDate: item.dueDate,
-                    pixKey: item.pixKey || pixKey,
-                    pixPayload,
-                  });
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      <th className="py-3 px-4">Nº Documento</th>
+                      <th className="py-3 px-4">Tomador / Cliente</th>
+                      <th className="py-3 px-4">Histórico</th>
+                      <th className="py-3 px-4">Vencimento</th>
+                      <th className="py-3 px-4">Status</th>
+                      <th className="py-3 px-4 text-right">Valor (R$)</th>
+                      <th className="py-3 px-4 text-right">Operações</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200 dark:divide-slate-800 text-xs">
+                    {filteredReceivables.map((item) => {
+                      const pixPayload = getItemPixPayload(item);
+                      const waUrl = buildWhatsAppChargeUrl({
+                        phone: item.client?.phone,
+                        clientName: item.client?.name || "Cliente",
+                        issuerName: issuerName || session.user.name || "MEI",
+                        description: item.description,
+                        amount: Number(item.amount),
+                        dueDate: item.dueDate,
+                        pixKey: item.pixKey || pixKey,
+                        pixPayload,
+                      });
 
-                  return (
-                    <div
-                      key={item.id}
-                      className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/70 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:border-indigo-300 dark:hover:border-indigo-700 transition-all"
-                    >
-                      <div className="space-y-1.5">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-xs font-mono font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950 px-2.5 py-0.5 rounded-lg">
+                      return (
+                        <tr
+                          key={item.id}
+                          className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
+                        >
+                          <td className="py-3 px-4 font-mono font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap">
                             {item.receiptNumber}
-                          </span>
-                          <h3 className="text-sm font-black text-slate-900 dark:text-white">
+                          </td>
+                          <td className="py-3 px-4 font-semibold text-slate-900 dark:text-white">
+                            {item.client?.name || "Tomador Avulso"}
+                          </td>
+                          <td className="py-3 px-4 text-slate-600 dark:text-slate-300">
                             {item.description}
-                          </h3>
-                          <span
-                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${
-                              item.status === "PAID"
-                                ? "bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400"
+                          </td>
+                          <td className="py-3 px-4 font-mono text-slate-500 whitespace-nowrap">
+                            {item.dueDate
+                              ? new Date(item.dueDate).toLocaleDateString("pt-BR")
+                              : "À Vista"}
+                          </td>
+                          <td className="py-3 px-4">
+                            <span
+                              className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase border ${
+                                item.status === "PAID"
+                                  ? "bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800"
+                                  : item.status === "OVERDUE"
+                                  ? "bg-rose-50 dark:bg-rose-950 text-rose-700 dark:text-rose-400 border-rose-200 dark:border-rose-800"
+                                  : "bg-amber-50 dark:bg-amber-950 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-800"
+                              }`}
+                            >
+                              {item.status === "PAID"
+                                ? "Liquidado"
                                 : item.status === "OVERDUE"
-                                ? "bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-400"
-                                : "bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-400"
-                            }`}
-                          >
-                            {item.status === "PAID"
-                              ? "✓ Recebido"
-                              : item.status === "OVERDUE"
-                              ? "⚠ Atrasado"
-                              : "⏳ A Receber"}
-                          </span>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
-                          <span>👤 Cliente: <strong>{item.client?.name || "Avulso"}</strong></span>
-                          {item.dueDate && (
-                            <span>📅 Vencimento: <strong>{new Date(item.dueDate).toLocaleDateString("pt-BR")}</strong></span>
-                          )}
-                          <span className="text-slate-900 dark:text-white font-black text-sm">
+                                ? "Vencido"
+                                : "Em Aberto"}
+                            </span>
+                          </td>
+                          <td className="py-3 px-4 text-right font-mono font-bold text-slate-900 dark:text-white whitespace-nowrap tabular-nums">
                             R$ {Number(item.amount).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
-                          </span>
-                        </div>
-                      </div>
+                          </td>
+                          <td className="py-3 px-4 text-right whitespace-nowrap">
+                            <div className="inline-flex items-center justify-end gap-1.5">
+                              {item.status !== "PAID" && (
+                                <>
+                                  <a
+                                    href={waUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="px-2.5 py-1.5 rounded bg-emerald-700 hover:bg-emerald-600 text-white text-[11px] font-semibold inline-flex items-center space-x-1"
+                                    title="Notificar Tomador via WhatsApp com Pix"
+                                  >
+                                    <MessageCircle className="w-3 h-3" />
+                                    <span>Notificar</span>
+                                  </a>
 
-                      <div className="flex flex-wrap items-center gap-2">
-                        {item.status !== "PAID" && (
-                          <>
-                            <a
-                              href={waUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-all"
-                            >
-                              <MessageCircle className="w-3.5 h-3.5" />
-                              <span>Cobrar no WhatsApp</span>
-                            </a>
+                                  <button
+                                    onClick={() => handleCopyPix(item)}
+                                    className="px-2.5 py-1.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 text-[11px] font-semibold border border-slate-300 dark:border-slate-700 inline-flex items-center space-x-1"
+                                    title="Copiar BR Code Pix"
+                                  >
+                                    {copiedId === item.id ? (
+                                      <Check className="w-3 h-3 text-emerald-600" />
+                                    ) : (
+                                      <Copy className="w-3 h-3" />
+                                    )}
+                                    <span>{copiedId === item.id ? "Copiado" : "Pix"}</span>
+                                  </button>
 
-                            <button
-                              onClick={() => handleCopyPix(item)}
-                              className="inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 text-xs font-bold border border-indigo-200 dark:border-indigo-800 transition-all"
-                            >
-                              {copiedId === item.id ? (
-                                <Check className="w-3.5 h-3.5 text-emerald-500" />
-                              ) : (
-                                <Copy className="w-3.5 h-3.5" />
+                                  <button
+                                    onClick={() => handleMarkAsPaid(item)}
+                                    className="px-2.5 py-1.5 rounded bg-slate-900 dark:bg-blue-600 text-white text-[11px] font-semibold inline-flex items-center space-x-1"
+                                    title="Liquidar título e escriturar receita no Livro Caixa"
+                                  >
+                                    <CheckCircle2 className="w-3 h-3" />
+                                    <span>Baixar</span>
+                                  </button>
+                                </>
                               )}
-                              <span>{copiedId === item.id ? "Pix Copiado!" : "Copiar Pix"}</span>
-                            </button>
 
-                            <button
-                              onClick={() => handleMarkAsPaid(item)}
-                              className="inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold transition-all"
-                              title="Dar baixa e lançar entrada no Livro Caixa"
-                            >
-                              <CheckCircle2 className="w-3.5 h-3.5" />
-                              <span>Marcar Recebido</span>
-                            </button>
-                          </>
-                        )}
+                              <button
+                                onClick={() => handleDownloadPDF(item)}
+                                className="px-2.5 py-1.5 rounded bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 text-[11px] font-semibold inline-flex items-center space-x-1 hover:bg-slate-50"
+                                title="Emitir Recibo PDF"
+                              >
+                                <Download className="w-3 h-3" />
+                                <span>PDF</span>
+                              </button>
 
-                        <button
-                          onClick={() => handleDownloadPDF(item)}
-                          className="inline-flex items-center space-x-1.5 px-3 py-2 rounded-xl bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold hover:bg-slate-300 transition-all"
-                        >
-                          <Download className="w-3.5 h-3.5" />
-                          <span>Recibo PDF</span>
-                        </button>
-
-                        <button
-                          onClick={() => handleDeleteReceivable(item.id)}
-                          className="p-2 rounded-xl text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
-                          title="Excluir"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
+                              <button
+                                onClick={() => handleDeleteReceivable(item.id)}
+                                className="p-1.5 text-slate-400 hover:text-rose-600 rounded"
+                                title="Excluir Título"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
             )}
           </div>
         ) : (
-          /* FORMULÁRIO DE NOVA COBRANÇA PIX / RECIBO */
-          <div className="p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-6">
-            <h2 className="text-lg font-black text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-3">
-              Registrar Nova Cobrança Pix ou Recibo Profissional
+          /* FORMULÁRIO DE EMISSÃO DE TÍTULO / RECIBO */
+          <div className="p-6 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-6">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-3">
+              Emissão de Título a Receber & Recibo Fiscal
             </h2>
 
-            <form onSubmit={handleCreateReceivable} className="space-y-6">
-              {/* 1. Cliente e Serviço */}
+            <form onSubmit={handleCreateReceivable} className="space-y-5">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
-                    Cliente Tomador *
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
+                    Cliente / Tomador do Serviço *
                   </label>
                   <select
                     value={selectedClientId}
                     onChange={(e) => setSelectedClientId(e.target.value)}
                     required
-                    className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                    className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none"
                   >
-                    <option value="">Selecione um cliente cadastrado...</option>
+                    <option value="">Selecione o tomador cadastrado...</option>
                     {clients.map((cli) => (
                       <option key={cli.id} value={cli.id}>
                         {cli.name} {cli.phone ? `(${cli.phone})` : ""}
@@ -564,15 +553,15 @@ export default function ReceiptsPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
-                    Serviço do Catálogo (Opcional)
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
+                    Item do Catálogo de Serviços (Opcional)
                   </label>
                   <select
                     value={selectedServiceId}
                     onChange={(e) => handleServiceChange(e.target.value)}
-                    className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                    className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none"
                   >
-                    <option value="">Preenchimento manual...</option>
+                    <option value="">Especificação manual...</option>
                     {services.map((srv) => (
                       <option key={srv.id} value={srv.id}>
                         {srv.name} (R$ {Number(srv.price).toFixed(2)})
@@ -582,25 +571,24 @@ export default function ReceiptsPage() {
                 </div>
               </div>
 
-              {/* 2. Descrição, Valor e Vencimento */}
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
-                    Descrição do Serviço ou Venda *
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
+                    Discriminação do Serviço / Operação *
                   </label>
                   <input
                     type="text"
-                    placeholder="Ex: Manutenção elétrica / Pacote mensal..."
+                    placeholder="Ex: Prestação de serviços técnicos ref. competência..."
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     required
-                    className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm"
+                    className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
-                    Valor a Cobrar (R$) *
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
+                    Valor Líquido (R$) *
                   </label>
                   <input
                     type="number"
@@ -609,68 +597,67 @@ export default function ReceiptsPage() {
                     value={amount}
                     onChange={(e) => setAmount(e.target.value)}
                     required
-                    className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm font-black"
+                    className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm font-mono font-bold"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
                     Data de Vencimento
                   </label>
                   <input
                     type="date"
                     value={dueDate}
                     onChange={(e) => setDueDate(e.target.value)}
-                    className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm"
+                    className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm font-mono"
                   />
                 </div>
               </div>
 
-              {/* 3. Chave Pix e Status */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
-                    Chave Pix para Gerar BR Code Copia e Cola
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
+                    Chave Pix Favorecida (Padrão EMV Banco Central)
                   </label>
                   <input
                     type="text"
-                    placeholder="CNPJ, CPF, E-mail ou Celular"
+                    placeholder="CNPJ, CPF, E-mail ou Telefone"
                     value={pixKey}
                     onChange={(e) => setPixKey(e.target.value)}
-                    className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm font-mono"
+                    className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm font-mono"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
-                    Situação Inicial da Cobrança
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
+                    Estágio de Liquidação
                   </label>
                   <select
                     value={chargeStatus}
                     onChange={(e) => setChargeStatus(e.target.value as any)}
-                    className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm font-bold"
+                    className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm font-semibold"
                   >
-                    <option value="PENDING">⏳ A Receber (Cobrar por Pix / WhatsApp)</option>
-                    <option value="PAID">✓ Já Recebido (Emitir apenas Recibo)</option>
+                    <option value="PENDING">Em Aberto (Gerar Cobrança Pix)</option>
+                    <option value="PAID">Liquidado (Emitir Recibo de Quitação)</option>
                   </select>
                 </div>
               </div>
 
-              <div className="flex justify-end gap-3 pt-4">
+              <div className="flex justify-end gap-2 pt-4 border-t border-slate-100 dark:border-slate-800">
                 <button
                   type="button"
                   onClick={() => setActiveTab("RECEIVABLES")}
-                  className="px-6 py-3.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold text-sm"
+                  className="px-5 py-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-xs"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="py-3.5 px-8 bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-700 hover:from-indigo-500 hover:to-indigo-600 text-white font-bold text-sm rounded-xl transition-all shadow-lg shadow-indigo-500/25 disabled:opacity-50 flex items-center space-x-2"
+                  className="py-2.5 px-6 bg-slate-900 hover:bg-slate-800 dark:bg-blue-600 dark:hover:bg-blue-500 text-white font-semibold text-xs rounded-lg transition-colors disabled:opacity-50 flex items-center space-x-2"
                 >
-                  {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : <QrCode className="w-5 h-5" />}
-                  <span>{saving ? "Gerando..." : "Salvar Cobrança & Gerar Pix"}</span>
+                  {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <QrCode className="w-4 h-4" />}
+                  <span>{saving ? "Processando..." : "Registrar Título & Gerar BR Code"}</span>
                 </button>
               </div>
             </form>

@@ -9,8 +9,6 @@ import { SUBSCRIPTION_PIX_RECEIVER, PLAN_PRICES } from "@/lib/plans";
 import { generatePixCopyPaste } from "@/lib/pix";
 import {
   ShieldAlert,
-  Crown,
-  Users,
   Search,
   CheckCircle2,
   Ban,
@@ -19,9 +17,6 @@ import {
   Trash2,
   MessageCircle,
   Download,
-  TrendingUp,
-  DollarSign,
-  AlertTriangle,
   RefreshCw,
   Landmark,
   X,
@@ -72,12 +67,10 @@ export default function AdminDashboardPage() {
   const [users, setUsers] = useState<AdminUserItem[]>([]);
   const [recentPayments, setRecentPayments] = useState<any[]>([]);
 
-  // Filters
   const [searchQuery, setSearchQuery] = useState("");
   const [planFilter, setPlanFilter] = useState("ALL");
   const [statusFilter, setStatusFilter] = useState("ALL");
 
-  // Action Modals
   const [activatingUser, setActivatingUser] = useState<AdminUserItem | null>(null);
   const [selectedPlan, setSelectedPlan] = useState<"PRO" | "PREMIUM">("PRO");
   const [selectedDays, setSelectedDays] = useState<number>(365);
@@ -127,7 +120,11 @@ export default function AdminDashboardPage() {
     setTimeout(() => setFeedback(null), 5000);
   };
 
-  const handleOpenActivateModal = (u: AdminUserItem, defaultPlan: "PRO" | "PREMIUM" = "PRO", days = 365) => {
+  const handleOpenActivateModal = (
+    u: AdminUserItem,
+    defaultPlan: "PRO" | "PREMIUM" = "PRO",
+    days = 365
+  ) => {
     setActivatingUser(u);
     setSelectedPlan(defaultPlan);
     setSelectedDays(days);
@@ -159,7 +156,7 @@ export default function AdminDashboardPage() {
       });
       const data = await res.json();
       if (res.ok) {
-        showToast(`✓ ${data.message}`);
+        showToast(data.message);
         setActivatingUser(null);
         fetchAdminData();
       } else {
@@ -171,7 +168,7 @@ export default function AdminDashboardPage() {
   };
 
   const handleDeactivatePlan = async (u: AdminUserItem) => {
-    if (!confirm(`Desativar assinatura de ${u.name || u.email} e voltar para o Plano Grátis?`))
+    if (!confirm(`Revogar licença de ${u.name || u.email} e retornar para Avaliação?`))
       return;
     try {
       setProcessingId(u.id);
@@ -185,7 +182,7 @@ export default function AdminDashboardPage() {
       });
       const data = await res.json();
       if (res.ok) {
-        showToast(`✓ ${data.message}`);
+        showToast(data.message);
         fetchAdminData();
       }
     } finally {
@@ -194,8 +191,8 @@ export default function AdminDashboardPage() {
   };
 
   const handleToggleBlock = async (u: AdminUserItem) => {
-    const label = u.isBlocked ? "DESBLOQUEAR" : "BLOQUEAR";
-    if (!confirm(`Deseja realmente ${label} o acesso de ${u.name || u.email}?`)) return;
+    const label = u.isBlocked ? "DESBLOQUEAR" : "SUSPENDER";
+    if (!confirm(`Confirma ${label} o acesso da credencial ${u.name || u.email}?`)) return;
     try {
       setProcessingId(u.id);
       const res = await fetch("/api/admin/users", {
@@ -208,10 +205,10 @@ export default function AdminDashboardPage() {
       });
       const data = await res.json();
       if (res.ok) {
-        showToast(`✓ ${data.message}`);
+        showToast(data.message);
         fetchAdminData();
       } else {
-        alert(data.error || "Não foi possível alterar o bloqueio.");
+        alert(data.error || "Não foi possível alterar o status de bloqueio.");
       }
     } finally {
       setProcessingId(null);
@@ -236,7 +233,7 @@ export default function AdminDashboardPage() {
       });
       const data = await res.json();
       if (res.ok) {
-        showToast(`✓ Senha de ${resetPwdUser.name || resetPwdUser.email} alterada com sucesso!`);
+        showToast(`Credencial de ${resetPwdUser.name || resetPwdUser.email} atualizada.`);
         setResetPwdUser(null);
         setNewPasswordInput("");
       } else {
@@ -250,7 +247,7 @@ export default function AdminDashboardPage() {
   const handleDeleteUser = async (u: AdminUserItem) => {
     if (
       !confirm(
-        `ATENÇÃO: Excluir permanentemente a conta de ${u.name || u.email} e todos os lançamentos? Esta ação não pode ser desfeita.`
+        `ATENÇÃO: Excluir permanentemente o registro de ${u.name || u.email} e toda a escrituração vinculada?`
       )
     )
       return;
@@ -259,7 +256,7 @@ export default function AdminDashboardPage() {
       const res = await fetch(`/api/admin/users?id=${u.id}`, { method: "DELETE" });
       const data = await res.json();
       if (res.ok) {
-        showToast(`✓ ${data.message}`);
+        showToast(data.message);
         fetchAdminData();
       } else {
         alert(data.error || "Erro ao excluir conta.");
@@ -273,16 +270,16 @@ export default function AdminDashboardPage() {
     if (!users.length) return;
     const headers = [
       "ID",
-      "Nome",
+      "Titular",
       "Email",
       "CPF_CNPJ",
       "WhatsApp",
-      "Plano",
+      "Licenca",
       "Status",
-      "Vencimento",
+      "Vigencia",
       "Lancamentos",
-      "Recibos",
-      "Criado_Em",
+      "Titulos",
+      "Data_Credenciamento",
     ];
     const rows = users.map((u) => [
       u.id,
@@ -291,7 +288,7 @@ export default function AdminDashboardPage() {
       u.cpfCnpj || "",
       u.whatsappPhone || "",
       u.plan,
-      u.isBlocked ? "BLOQUEADO" : u.effectivePlan,
+      u.isBlocked ? "SUSPENSO" : u.effectivePlan,
       u.planExpiresAt ? new Date(u.planExpiresAt).toLocaleDateString("pt-BR") : "N/A",
       u._count.transactions,
       u._count.receipts,
@@ -303,7 +300,7 @@ export default function AdminDashboardPage() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `assinantes_mei_facil_${new Date().toISOString().slice(0, 10)}.csv`;
+    link.download = `licenciados_mei_facil_${new Date().toISOString().slice(0, 10)}.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -323,26 +320,22 @@ export default function AdminDashboardPage() {
       merchantCity: SUBSCRIPTION_PIX_RECEIVER.city,
       amount: PLAN_PRICES.PRO_ANNUAL,
       txid: "RENOVACAOMEI",
-      description: "ASSINATURA PRO MEI FACIL",
+      description: "LICENCA PRO MEI FACIL",
     });
 
     const msg = [
-      `Olá, *${u.name || u.issuerName || "Empreendedor MEI"}*! Tudo bem?`,
+      `Prezado(a) *${u.name || u.issuerName || "Contribuinte"}*,`,
       ``,
-      `Aqui é o *Ramon Santos Cerqueira*, do *MEI Fácil*.`,
-      u.effectivePlan === "EXPIRED"
-        ? `Notamos que sua assinatura do Copiloto MEI Fácil venceu. Para continuar com lançamentos, recibos e cobranças Pix ilimitadas:`
-        : `Para liberar seu acesso completo ao *Plano PRO do MEI Fácil* (Lançamentos, Cobranças Pix e Extrato OFX ilimitados):`,
+      `Comunicado do Departamento de Licenciamento — *MEI Fácil ERP* (*Ramon Santos Cerqueira*).`,
+      `Para ativação ou renovação da sua Licença Operacional *PRO* (Escrituração, Cobrança Pix e Conciliação OFX ilimitadas):`,
       ``,
-      `🏦 *Banco:* ${SUBSCRIPTION_PIX_RECEIVER.bankName}`,
-      `👤 *Favorecido:* ${SUBSCRIPTION_PIX_RECEIVER.beneficiaryName}`,
-      `🔑 *Chave Pix (CPF):* ${SUBSCRIPTION_PIX_RECEIVER.pixKey}`,
-      `💰 *Plano Mensal:* R$ ${PLAN_PRICES.PRO.toFixed(2).replace(".", ",")} | *Plano Anual (38% OFF):* R$ ${PLAN_PRICES.PRO_ANNUAL.toFixed(2).replace(".", ",")}`,
+      `• *Instituição:* ${SUBSCRIPTION_PIX_RECEIVER.bankName}`,
+      `• *Favorecido:* ${SUBSCRIPTION_PIX_RECEIVER.beneficiaryName}`,
+      `• *Chave Pix (CPF):* ${SUBSCRIPTION_PIX_RECEIVER.pixKey}`,
+      `• *Ciclo Mensal:* R$ ${PLAN_PRICES.PRO.toFixed(2).replace(".", ",")} | *Ciclo Anual (38% Desconto):* R$ ${PLAN_PRICES.PRO_ANNUAL.toFixed(2).replace(".", ",")}`,
       ``,
-      `📋 *Pix Copia e Cola Anual (R$ ${PLAN_PRICES.PRO_ANNUAL.toFixed(2).replace(".", ",")}):*`,
+      `*Payload Pix Copia e Cola Anual (R$ ${PLAN_PRICES.PRO_ANNUAL.toFixed(2).replace(".", ",")}):*`,
       pixCode,
-      ``,
-      `Assim que transferir, me envie o comprovante por aqui que ativo sua conta na mesma hora!`,
     ].join("\n");
 
     const encoded = encodeURIComponent(msg);
@@ -351,8 +344,8 @@ export default function AdminDashboardPage() {
 
   if (status === "loading" || loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950">
-        <div className="animate-spin rounded-full h-12 w-12 border-4 border-indigo-600 border-t-transparent" />
+      <div className="min-h-screen flex items-center justify-center bg-[#f4f6f9] dark:bg-[#0b0f19]">
+        <div className="animate-spin rounded-full h-8 w-8 border-2 border-blue-600 border-t-transparent" />
       </div>
     );
   }
@@ -360,13 +353,13 @@ export default function AdminDashboardPage() {
   if (accessDenied) {
     return (
       <Layout>
-        <div className="p-12 rounded-3xl bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-800 text-center space-y-4 max-w-lg mx-auto my-12">
-          <ShieldAlert className="w-14 h-14 text-rose-600 mx-auto" />
-          <h1 className="text-2xl font-black text-slate-900 dark:text-white">
-            Acesso Restrito ao Proprietário
+        <div className="p-10 rounded-xl bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-800 text-center space-y-3 max-w-lg mx-auto my-12">
+          <ShieldAlert className="w-10 h-10 text-rose-600 mx-auto" />
+          <h1 className="text-lg font-bold text-slate-900 dark:text-white">
+            Acesso Restrito à Administração Master
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-            Este Painel Administrativo é exclusivo para a conta Master (<strong>Ramon Santos Cerqueira — CPF 032.078.345-66</strong>).
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Módulo exclusivo da credencial Master (<strong>Ramon Santos Cerqueira — CPF 032.078.345-66</strong>).
           </p>
         </div>
       </Layout>
@@ -375,32 +368,32 @@ export default function AdminDashboardPage() {
 
   return (
     <Layout>
-      <div className="space-y-8">
-        {/* MODAL 1: ATIVAR / RENOVAR ASSINATURA PIX CAIXA */}
+      <div className="space-y-6">
+        {/* MODAL 1: HOMOLOGAR LICENÇA */}
         {activatingUser && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-            <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-2xl w-full max-w-md p-6 space-y-5">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
+            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xl w-full max-w-md p-6 space-y-5">
               <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
                 <div>
-                  <span className="text-[10px] font-black uppercase tracking-wider text-emerald-600">
-                    Liberação de Assinatura (Pix Caixa)
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-blue-600">
+                    Provisionamento de Licença Operacional
                   </span>
-                  <h3 className="text-lg font-black text-slate-900 dark:text-white">
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
                     {activatingUser.name || activatingUser.email}
                   </h3>
                 </div>
                 <button
                   onClick={() => setActivatingUser(null)}
-                  className="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  className="p-1 rounded-md text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-4 h-4" />
                 </button>
               </div>
 
               <div className="space-y-4">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
-                    1. Escolha o Plano a Liberar
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
+                    1. Modalidade de Licença
                   </label>
                   <div className="grid grid-cols-2 gap-2">
                     <button
@@ -411,13 +404,13 @@ export default function AdminDashboardPage() {
                           String(selectedDays >= 300 ? PLAN_PRICES.PRO_ANNUAL : PLAN_PRICES.PRO)
                         );
                       }}
-                      className={`py-2.5 px-3 rounded-xl text-xs font-black border transition-all ${
+                      className={`py-2 px-3 rounded-lg text-xs font-semibold border ${
                         selectedPlan === "PRO"
-                          ? "bg-indigo-600 text-white border-indigo-600"
-                          : "bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700"
+                          ? "bg-slate-900 dark:bg-blue-600 text-white border-slate-900 dark:border-blue-600"
+                          : "bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-700"
                       }`}
                     >
-                      ⚡ Plano PRO
+                      Profissional PRO
                     </button>
                     <button
                       type="button"
@@ -429,26 +422,26 @@ export default function AdminDashboardPage() {
                           )
                         );
                       }}
-                      className={`py-2.5 px-3 rounded-xl text-xs font-black border transition-all ${
+                      className={`py-2 px-3 rounded-lg text-xs font-semibold border ${
                         selectedPlan === "PREMIUM"
-                          ? "bg-purple-600 text-white border-purple-600"
-                          : "bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700"
+                          ? "bg-slate-900 dark:bg-blue-600 text-white border-slate-900 dark:border-blue-600"
+                          : "bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-700"
                       }`}
                     >
-                      👑 Plano PREMIUM
+                      Corporate PREMIUM
                     </button>
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
-                    2. Período de Validade
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
+                    2. Prazo de Vigência
                   </label>
                   <div className="grid grid-cols-3 gap-2">
                     {[
                       { label: "30 Dias (Mensal)", days: 30 },
-                      { label: "1 Ano (365 Dias)", days: 365 },
-                      { label: "7 Dias (Cortesia)", days: 7 },
+                      { label: "365 Dias (Anual)", days: 365 },
+                      { label: "7 Dias (Teste)", days: 7 },
                     ].map((opt) => (
                       <button
                         key={opt.days}
@@ -467,10 +460,10 @@ export default function AdminDashboardPage() {
                               : PLAN_PRICES.PRO;
                           setCustomAmount(String(val));
                         }}
-                        className={`py-2 px-2 rounded-xl text-[11px] font-black border transition-all ${
+                        className={`py-2 px-2 rounded-lg text-[11px] font-semibold border ${
                           selectedDays === opt.days
-                            ? "bg-emerald-600 text-white border-emerald-600"
-                            : "bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700"
+                            ? "bg-blue-600 text-white border-blue-600"
+                            : "bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-700"
                         }`}
                       >
                         {opt.label}
@@ -480,15 +473,15 @@ export default function AdminDashboardPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
-                    3. Valor Recebido no Pix Caixa (R$)
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
+                    3. Valor Liquidado via Pix Caixa (R$)
                   </label>
                   <input
                     type="number"
                     step="0.01"
                     value={customAmount}
                     onChange={(e) => setCustomAmount(e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm font-black"
+                    className="w-full px-3.5 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm font-mono font-bold"
                   />
                 </div>
               </div>
@@ -496,183 +489,178 @@ export default function AdminDashboardPage() {
               <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
                 <button
                   onClick={() => setActivatingUser(null)}
-                  className="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-500"
+                  className="px-4 py-2 rounded-lg text-xs font-semibold text-slate-500"
                 >
                   Cancelar
                 </button>
                 <button
                   onClick={handleConfirmActivation}
                   disabled={processingId === activatingUser.id}
-                  className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-md"
+                  className="px-5 py-2 rounded-lg bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold"
                 >
-                  Confirmar e Liberar Acesso Agora
+                  Efetivar Licenciamento
                 </button>
               </div>
             </div>
           </div>
         )}
 
-        {/* MODAL 2: REDEFINIR SENHA DO CLIENTE MANUALMENTE */}
+        {/* MODAL 2: REDEFINIR CREDENCIAL */}
         {resetPwdUser && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-            <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-2xl w-full max-w-md p-6 space-y-4">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
+            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xl w-full max-w-md p-6 space-y-4">
               <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
                 <div>
-                  <span className="text-[10px] font-black uppercase tracking-wider text-indigo-600">
-                    Suporte ao Assinante
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-blue-600">
+                    Segurança & Credenciais
                   </span>
-                  <h3 className="text-lg font-black text-slate-900 dark:text-white">
-                    Trocar Senha: {resetPwdUser.name || resetPwdUser.email}
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                    Redefinir Senha: {resetPwdUser.name || resetPwdUser.email}
                   </h3>
                 </div>
                 <button
                   onClick={() => setResetPwdUser(null)}
-                  className="p-1.5 rounded-xl text-slate-400"
+                  className="p-1 rounded-md text-slate-400"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-4 h-4" />
                 </button>
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
                   Nova Senha Temporária (mín. 6 caracteres)
                 </label>
                 <input
                   type="text"
                   value={newPasswordInput}
                   onChange={(e) => setNewPasswordInput(e.target.value)}
-                  placeholder="Ex: mudar123"
-                  className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm font-mono font-bold"
+                  placeholder="Ex: temp2026"
+                  className="w-full px-3.5 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm font-mono font-bold"
                 />
               </div>
 
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   onClick={() => setResetPwdUser(null)}
-                  className="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-500"
+                  className="px-4 py-2 rounded-lg text-xs font-semibold text-slate-500"
                 >
                   Cancelar
                 </button>
                 <button
                   onClick={handleConfirmResetPassword}
-                  className="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black"
+                  className="px-5 py-2 rounded-lg bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold"
                 >
-                  Salvar Nova Senha
+                  Atualizar Credencial
                 </button>
               </div>
             </div>
           </div>
         )}
 
-        {/* CABEÇALHO DO PAINEL ADMIN MASTER */}
-        <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-slate-900 via-indigo-950 to-purple-950 text-white shadow-xl border border-indigo-800/50 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="space-y-1.5">
-            <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-xs font-black uppercase tracking-wider">
+        {/* CABEÇALHO CORPORATIVO ADMIN */}
+        <div className="p-6 rounded-xl bg-[#0f172a] text-white border border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex items-center space-x-2 text-xs text-blue-400 font-semibold">
               <Landmark className="w-3.5 h-3.5" />
-              <span>Central do Proprietário • Ramon Santos Cerqueira (Caixa CPF 032.078.345-66)</span>
+              <span>Administração Master • Titular: Ramon Santos Cerqueira (Caixa CPF 032.078.345-66)</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
-              Painel Admin — Gestão de Assinaturas, Ativação Pix & Bloqueios
+            <h1 className="text-xl font-bold tracking-tight text-white">
+              Controle de Licenciamento, Receita Recorrente e Governança de Contas
             </h1>
-            <p className="text-xs sm:text-sm text-slate-300 max-w-2xl">
-              Ative em 1 clique clientes que pagaram no seu Pix da Caixa Econômica, renove planos anuais/mensais, bloqueie inadimplentes e acompanhe seu faturamento recorrente.
+            <p className="text-xs text-slate-400">
+              Homologação de pagamentos Pix, suspensão de inadimplentes e auditoria de utilização da plataforma.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               onClick={() => fetchAdminData()}
-              className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold flex items-center space-x-1.5 border border-white/15"
+              className="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center space-x-1.5 border border-slate-700"
             >
-              <RefreshCw className="w-4 h-4" />
-              <span>Atualizar</span>
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Sincronizar</span>
             </button>
             <button
               onClick={exportSubscribersCSV}
-              className="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black flex items-center space-x-1.5 shadow-lg"
+              className="px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold flex items-center space-x-1.5"
             >
-              <Download className="w-4 h-4" />
-              <span>Exportar Base CSV</span>
+              <Download className="w-3.5 h-3.5" />
+              <span>Exportar Relatório CSV</span>
             </button>
           </div>
         </div>
 
         {feedback && (
-          <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-xs font-black flex items-center space-x-2">
+          <div className="p-3.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-xs font-semibold flex items-center space-x-2">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
             <span>{feedback}</span>
           </div>
         )}
 
-        {/* KPIs FINANCEIROS E DE ASSINANTES */}
+        {/* INDICADORES DE FATURAMENTO E CARTEIRA */}
         {stats && (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-            <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs">
-              <div className="flex items-center justify-between text-xs font-bold text-slate-400">
-                <span>MRR (Receita Mensal)</span>
-                <DollarSign className="w-4 h-4 text-emerald-500" />
-              </div>
-              <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
+            <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                MRR (Receita Mensal)
+              </span>
+              <p className="text-2xl font-mono font-bold text-slate-900 dark:text-white mt-1 tabular-nums">
                 R$ {stats.estimatedMrr.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
               </p>
-              <span className="text-[11px] text-slate-400">
-                ARR Anual: R$ {stats.estimatedArr.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+              <span className="text-[11px] text-slate-500 font-mono">
+                ARR: R$ {stats.estimatedArr.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
               </span>
             </div>
 
-            <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs">
-              <div className="flex items-center justify-between text-xs font-bold text-slate-400">
-                <span>Caixa Recebido (Pix/MP)</span>
-                <TrendingUp className="w-4 h-4 text-indigo-500" />
-              </div>
-              <p className="text-2xl font-black text-indigo-600 dark:text-indigo-400 mt-1">
+            <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                Faturamento Liquidado
+              </span>
+              <p className="text-2xl font-mono font-bold text-emerald-700 dark:text-emerald-400 mt-1 tabular-nums">
                 R$ {stats.totalRevenueApproved.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
               </p>
-              <span className="text-[11px] text-slate-400">Pagamentos confirmados</span>
+              <span className="text-[11px] text-slate-500">Acumulado confirmado</span>
             </div>
 
-            <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs">
-              <div className="flex items-center justify-between text-xs font-bold text-slate-400">
-                <span>Assinantes Pagos Ativos</span>
-                <Crown className="w-4 h-4 text-amber-500" />
-              </div>
-              <p className="text-2xl font-black text-slate-900 dark:text-white mt-1">
+            <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                Licenças Pagas Ativas
+              </span>
+              <p className="text-2xl font-mono font-bold text-blue-600 dark:text-blue-400 mt-1 tabular-nums">
                 {stats.totalPaidActive}
               </p>
-              <span className="text-[11px] text-slate-400">
+              <span className="text-[11px] text-slate-500">
                 {stats.activeProCount} PRO • {stats.activePremiumCount} PREMIUM
               </span>
             </div>
 
-            <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs">
-              <div className="flex items-center justify-between text-xs font-bold text-slate-400">
-                <span>No Plano Grátis (Leads)</span>
-                <Users className="w-4 h-4 text-slate-500" />
-              </div>
-              <p className="text-2xl font-black text-slate-900 dark:text-white mt-1">
+            <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                Contas em Avaliação
+              </span>
+              <p className="text-2xl font-mono font-bold text-slate-900 dark:text-white mt-1 tabular-nums">
                 {stats.freeCount}
               </p>
-              <span className="text-[11px] text-slate-400">
-                Total cadastrados: {stats.totalUsers}
+              <span className="text-[11px] text-slate-500">
+                Base total: {stats.totalUsers} registros
               </span>
             </div>
 
-            <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs">
-              <div className="flex items-center justify-between text-xs font-bold text-rose-500">
-                <span>Vencidos / Bloqueados</span>
-                <AlertTriangle className="w-4 h-4 text-rose-500" />
-              </div>
-              <p className="text-2xl font-black text-rose-600 dark:text-rose-400 mt-1">
+            <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-rose-600 block">
+                Expiradas / Suspensas
+              </span>
+              <p className="text-2xl font-mono font-bold text-rose-700 dark:text-rose-400 mt-1 tabular-nums">
                 {stats.expiredCount} / {stats.blockedCount}
               </p>
-              <span className="text-[11px] text-slate-400">Cobrar renovação no WhatsApp</span>
+              <span className="text-[11px] text-slate-500">Ação de retenção pendente</span>
             </div>
           </div>
         )}
 
-        {/* BARRA DE BUSCA E FILTROS DE ASSINANTES */}
-        <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-4">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        {/* FILTROS E TABELA DE CREDENCIADOS */}
+        <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+          <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -686,15 +674,15 @@ export default function AdminDashboardPage() {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Buscar cliente por Nome, E-mail, CPF/CNPJ ou WhatsApp..."
-                  className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm"
+                  placeholder="Localizar titular por Razão Social, E-mail, CNPJ/CPF ou Telefone..."
+                  className="w-full pl-10 pr-4 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs"
                 />
               </div>
               <button
                 type="submit"
-                className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black"
+                className="px-4 py-2 rounded-lg bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold"
               >
-                Buscar
+                Filtrar
               </button>
             </form>
 
@@ -702,221 +690,231 @@ export default function AdminDashboardPage() {
               <select
                 value={planFilter}
                 onChange={(e) => setPlanFilter(e.target.value)}
-                className="px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold border border-slate-200 dark:border-slate-700"
+                className="px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 text-xs font-semibold border border-slate-300 dark:border-slate-700"
               >
-                <option value="ALL">Todos os Planos</option>
-                <option value="FREE">Plano Grátis (Degustação)</option>
-                <option value="PRO">Plano PRO (R$ 39,90 / R$ 297)</option>
-                <option value="PREMIUM">Plano PREMIUM (R$ 69,90 / R$ 497)</option>
+                <option value="ALL">Todas as Modalidades</option>
+                <option value="FREE">Avaliação (Grátis)</option>
+                <option value="PRO">Profissional PRO</option>
+                <option value="PREMIUM">Corporate PREMIUM</option>
               </select>
 
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold border border-slate-200 dark:border-slate-700"
+                className="px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 text-xs font-semibold border border-slate-300 dark:border-slate-700"
               >
                 <option value="ALL">Todos os Status</option>
-                <option value="ACTIVE_PAID">Assinantes Pagos Ativos</option>
-                <option value="EXPIRED">Assinatura Vencida</option>
-                <option value="BLOCKED">Contas Bloqueadas</option>
+                <option value="ACTIVE_PAID">Licenças Ativas</option>
+                <option value="EXPIRED">Vigência Expirada</option>
+                <option value="BLOCKED">Credenciais Suspensas</option>
               </select>
             </div>
           </div>
 
-          {/* LISTA DE USUÁRIOS & AÇÕES ADMINISTRATIVAS */}
-          <div className="space-y-3 pt-2">
-            {users.length === 0 ? (
-              <div className="p-12 text-center text-slate-400 text-sm font-bold">
-                Nenhum usuário encontrado para o filtro selecionado.
-              </div>
-            ) : (
-              users.map((u) => (
-                <div
-                  key={u.id}
-                  className={`p-5 rounded-2xl border transition-all flex flex-col xl:flex-row xl:items-center justify-between gap-4 ${
-                    u.isBlocked
-                      ? "bg-rose-50/50 dark:bg-rose-950/20 border-rose-300 dark:border-rose-800"
-                      : u.effectivePlan === "PRO" || u.effectivePlan === "PREMIUM"
-                      ? "bg-emerald-50/30 dark:bg-emerald-950/15 border-emerald-200/80 dark:border-emerald-900/50"
-                      : "bg-slate-50 dark:bg-slate-800/50 border-slate-200/70 dark:border-slate-700/70"
-                  }`}
-                >
-                  {/* Dados do Cliente */}
-                  <div className="space-y-1.5 min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-sm font-black text-slate-900 dark:text-white">
-                        {u.name || u.issuerName || "Sem Nome"}
-                      </h3>
-                      {u.role === "ADMIN" || u.cpfCnpj === "03207834566" ? (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-slate-900 text-white dark:bg-white dark:text-slate-900">
-                          👑 Proprietário / Admin
-                        </span>
-                      ) : null}
+          {users.length === 0 ? (
+            <div className="p-10 text-center text-slate-500 text-xs font-semibold">
+              Nenhum registro localizado sob os parâmetros informados.
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    <th className="py-3 px-4">Titular / Empresa</th>
+                    <th className="py-3 px-4">CNPJ / CPF</th>
+                    <th className="py-3 px-4">Licença & Vigência</th>
+                    <th className="py-3 px-4">Volume Escriturado</th>
+                    <th className="py-3 px-4 text-right">Operações Administrativas</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-800 text-xs">
+                  {users.map((u) => (
+                    <tr
+                      key={u.id}
+                      className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
+                    >
+                      <td className="py-3.5 px-4">
+                        <div className="font-bold text-slate-900 dark:text-white flex items-center space-x-1.5">
+                          <span>{u.name || u.issuerName || "Titular Não Informado"}</span>
+                          {(u.role === "ADMIN" || u.cpfCnpj === "03207834566") && (
+                            <span className="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-slate-900 text-white dark:bg-blue-600">
+                              Master
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-[11px] text-slate-500">
+                          {u.email} {u.whatsappPhone ? `• ${u.whatsappPhone}` : ""}
+                        </div>
+                      </td>
 
-                      <span
-                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${
-                          u.isBlocked
-                            ? "bg-rose-600 text-white"
-                            : u.effectivePlan === "PREMIUM"
-                            ? "bg-purple-600 text-white"
-                            : u.effectivePlan === "PRO"
-                            ? "bg-emerald-600 text-white"
+                      <td className="py-3.5 px-4 font-mono text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                        {u.cpfCnpj ? formatCpfCnpj(u.cpfCnpj) : "—"}
+                      </td>
+
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <span
+                          className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase border ${
+                            u.isBlocked
+                              ? "bg-rose-50 dark:bg-rose-950 text-rose-700 dark:text-rose-400 border-rose-200 dark:border-rose-800"
+                              : u.effectivePlan === "PREMIUM" || u.effectivePlan === "PRO"
+                              ? "bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800"
+                              : u.effectivePlan === "EXPIRED"
+                              ? "bg-amber-50 dark:bg-amber-950 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-800"
+                              : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700"
+                          }`}
+                        >
+                          {u.isBlocked
+                            ? "Suspenso"
                             : u.effectivePlan === "EXPIRED"
-                            ? "bg-amber-500 text-white"
-                            : "bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300"
-                        }`}
-                      >
-                        {u.isBlocked
-                          ? "🚫 BLOQUEADO"
-                          : u.effectivePlan === "EXPIRED"
-                          ? "⚠️ PLANO VENCIDO"
-                          : `Plano ${u.plan}`}
-                      </span>
-
-                      {u.planExpiresAt && (
-                        <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
-                          • Vence em: {new Date(u.planExpiresAt).toLocaleDateString("pt-BR")}{" "}
-                          ({u.daysRemaining && u.daysRemaining >= 0 ? `${u.daysRemaining}d restantes` : "Expirado"})
+                            ? "Expirado"
+                            : u.plan}
                         </span>
-                      )}
-                    </div>
+                        {u.planExpiresAt && (
+                          <div className="text-[10px] font-mono text-slate-400 mt-1">
+                            Até {new Date(u.planExpiresAt).toLocaleDateString("pt-BR")}
+                          </div>
+                        )}
+                      </td>
 
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
-                      <span>✉️ {u.email}</span>
-                      {u.cpfCnpj && <span>🪪 {formatCpfCnpj(u.cpfCnpj)}</span>}
-                      {u.whatsappPhone && <span>📱 {u.whatsappPhone}</span>}
-                      <span>
-                        📊 Uso: <strong>{u._count.transactions}</strong> lançamentos •{" "}
-                        <strong>{u._count.receipts}</strong> recibos •{" "}
-                        <strong>{u._count.clients}</strong> clientes
-                      </span>
-                    </div>
-                  </div>
+                      <td className="py-3.5 px-4 font-mono text-[11px] text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                        {u._count.transactions} lanç. • {u._count.receipts} tít. •{" "}
+                        {u._count.clients} cli.
+                      </td>
 
-                  {/* Botões de Ação Rápida do Administrador */}
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
-                    {/* Ativar PRO 30d */}
-                    <button
-                      onClick={() => handleOpenActivateModal(u, "PRO", 30)}
-                      className="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-black transition-all shadow-xs"
-                    >
-                      + Ativar PRO 30d
-                    </button>
+                      <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center justify-end gap-1.5">
+                          <button
+                            onClick={() => handleOpenActivateModal(u, "PRO", 30)}
+                            className="px-2.5 py-1.5 rounded bg-slate-900 dark:bg-blue-600 text-white text-[11px] font-semibold"
+                          >
+                            +30d PRO
+                          </button>
 
-                    {/* Ativar PRO 1 Ano (R$ 297) */}
-                    <button
-                      onClick={() => handleOpenActivateModal(u, "PRO", 365)}
-                      className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black transition-all shadow-xs"
-                    >
-                      + Ativar Anual (365d)
-                    </button>
+                          <button
+                            onClick={() => handleOpenActivateModal(u, "PRO", 365)}
+                            className="px-2.5 py-1.5 rounded bg-emerald-700 hover:bg-emerald-600 text-white text-[11px] font-semibold"
+                          >
+                            +365d Anual
+                          </button>
 
-                    {/* Desativar Plano se for PRO/PREMIUM */}
-                    {u.plan !== "FREE" && (
-                      <button
-                        onClick={() => handleDeactivatePlan(u)}
-                        className="px-3 py-2 rounded-xl bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-[11px] font-bold hover:bg-amber-200 transition-all"
-                      >
-                        Voltar p/ Grátis
-                      </button>
-                    )}
+                          {u.plan !== "FREE" && (
+                            <button
+                              onClick={() => handleDeactivatePlan(u)}
+                              className="px-2 py-1.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700 text-[11px] font-semibold"
+                            >
+                              Revogar
+                            </button>
+                          )}
 
-                    {/* Cobrar Renovação / Enviar Pix no WhatsApp */}
-                    <a
-                      href={buildRenewalWhatsAppUrl(u)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[11px] font-bold flex items-center space-x-1 hover:bg-emerald-100"
-                      title="Enviar cobrança com seu Pix CPF Caixa no WhatsApp do cliente"
-                    >
-                      <MessageCircle className="w-3.5 h-3.5" />
-                      <span>Cobrar Pix</span>
-                    </a>
+                          <a
+                            href={buildRenewalWhatsAppUrl(u)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="px-2.5 py-1.5 rounded bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700 text-[11px] font-semibold inline-flex items-center space-x-1"
+                            title="Notificar cobrança Pix via WhatsApp"
+                          >
+                            <MessageCircle className="w-3 h-3 text-emerald-600" />
+                            <span>Pix</span>
+                          </a>
 
-                    {/* Trocar Senha */}
-                    <button
-                      onClick={() => {
-                        setResetPwdUser(u);
-                        setNewPasswordInput("");
-                      }}
-                      className="p-2 rounded-xl bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-300"
-                      title="Redefinir senha do cliente"
-                    >
-                      <KeyRound className="w-4 h-4" />
-                    </button>
+                          <button
+                            onClick={() => {
+                              setResetPwdUser(u);
+                              setNewPasswordInput("");
+                            }}
+                            className="p-1.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700"
+                            title="Redefinir Credencial"
+                          >
+                            <KeyRound className="w-3.5 h-3.5" />
+                          </button>
 
-                    {/* Bloquear / Desbloquear */}
-                    <button
-                      onClick={() => handleToggleBlock(u)}
-                      className={`p-2 rounded-xl transition-colors ${
-                        u.isBlocked
-                          ? "bg-emerald-100 text-emerald-700 hover:bg-emerald-200"
-                          : "bg-rose-100 dark:bg-rose-950/60 text-rose-600 hover:bg-rose-200"
-                      }`}
-                      title={u.isBlocked ? "Desbloquear Conta" : "Bloquear Conta"}
-                    >
-                      {u.isBlocked ? <Unlock className="w-4 h-4" /> : <Ban className="w-4 h-4" />}
-                    </button>
+                          <button
+                            onClick={() => handleToggleBlock(u)}
+                            className={`p-1.5 rounded border ${
+                              u.isBlocked
+                                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                : "bg-rose-50 text-rose-700 border-rose-200"
+                            }`}
+                            title={u.isBlocked ? "Reativar Acesso" : "Suspender Acesso"}
+                          >
+                            {u.isBlocked ? (
+                              <Unlock className="w-3.5 h-3.5" />
+                            ) : (
+                              <Ban className="w-3.5 h-3.5" />
+                            )}
+                          </button>
 
-                    {/* Excluir Conta */}
-                    <button
-                      onClick={() => handleDeleteUser(u)}
-                      className="p-2 rounded-xl text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40"
-                      title="Excluir Conta Permanentemente"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
+                          <button
+                            onClick={() => handleDeleteUser(u)}
+                            className="p-1.5 text-slate-400 hover:text-rose-600"
+                            title="Excluir Registro"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
 
-        {/* HISTÓRICO DE PAGAMENTOS & ATIVAÇÕES PIX CAIXA / MERCADO PAGO */}
-        <div className="p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-4">
-          <h2 className="text-lg font-black text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-3">
-            Histórico de Recebimentos & Ativações de Assinatura
-          </h2>
+        {/* EXTRATO DE LIQUIDAÇÕES DE LICENCIAMENTO */}
+        <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+          <div className="p-4 border-b border-slate-200 dark:border-slate-800">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">
+              Diário de Liquidações e Provisionamentos de Licença
+            </h2>
+          </div>
 
           {recentPayments.length === 0 ? (
-            <p className="text-xs text-slate-400 py-4">
-              Nenhum pagamento registrado ainda. Quando você clicar em "+ Ativar PRO" ou receber pelo checkout, o histórico aparecerá aqui.
+            <p className="text-xs text-slate-500 p-6">
+              Nenhum lançamento de licenciamento registrado até o momento.
             </p>
           ) : (
-            <div className="space-y-2">
-              {recentPayments.map((p) => (
-                <div
-                  key={p.id}
-                  className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-700/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
-                >
-                  <div className="flex flex-wrap items-center gap-3">
-                    <span className="font-mono text-[11px] text-slate-400">
-                      {new Date(p.createdAt).toLocaleDateString("pt-BR")}
-                    </span>
-                    <strong className="text-slate-900 dark:text-white">
-                      {p.user?.name || p.user?.email || "Assinante"}
-                    </strong>
-                    <span className="px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 font-bold">
-                      {p.paymentMethod || "Pix / Cartão"}
-                    </span>
-                  </div>
-                  <div className="flex items-center space-x-3">
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${
-                        p.status === "approved"
-                          ? "bg-emerald-100 text-emerald-700"
-                          : "bg-amber-100 text-amber-700"
-                      }`}
-                    >
-                      {p.status === "approved" ? "✓ APROVADO" : p.status}
-                    </span>
-                    <strong className="text-sm font-black text-emerald-600 dark:text-emerald-400">
-                      R$ {Number(p.amount).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
-                    </strong>
-                  </div>
-                </div>
-              ))}
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-[10px] font-bold uppercase text-slate-500">
+                    <th className="py-2.5 px-4">Data</th>
+                    <th className="py-2.5 px-4">Titular</th>
+                    <th className="py-2.5 px-4">Modalidade / Canal</th>
+                    <th className="py-2.5 px-4">Status</th>
+                    <th className="py-2.5 px-4 text-right">Valor (R$)</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                  {recentPayments.map((p) => (
+                    <tr key={p.id}>
+                      <td className="py-2.5 px-4 font-mono text-slate-500">
+                        {new Date(p.createdAt).toLocaleDateString("pt-BR")}
+                      </td>
+                      <td className="py-2.5 px-4 font-semibold text-slate-900 dark:text-white">
+                        {p.user?.name || p.user?.email || "Contribuinte"}
+                      </td>
+                      <td className="py-2.5 px-4 text-slate-600 dark:text-slate-300">
+                        {p.paymentMethod || "Transferência Pix"}
+                      </td>
+                      <td className="py-2.5 px-4">
+                        <span
+                          className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase border ${
+                            p.status === "approved"
+                              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                              : "bg-amber-50 text-amber-700 border-amber-200"
+                          }`}
+                        >
+                          {p.status === "approved" ? "Liquidado" : p.status}
+                        </span>
+                      </td>
+                      <td className="py-2.5 px-4 text-right font-mono font-bold text-slate-900 dark:text-white tabular-nums">
+                        R$ {Number(p.amount).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
         </div>

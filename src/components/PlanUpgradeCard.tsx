@@ -6,8 +6,6 @@ import { generatePixCopyPaste } from "@/lib/pix";
 import { SUBSCRIPTION_PIX_RECEIVER, PLAN_PRICES } from "@/lib/plans";
 import {
   Check,
-  Zap,
-  Crown,
   QrCode,
   ArrowRight,
   CheckCircle2,
@@ -70,7 +68,6 @@ export function PlanUpgradeCard({ onSuccess }: PlanUpgradeCardProps) {
     }
   };
 
-  // Gera o BR Code Pix Oficial para o CPF 03207834566 (Caixa Econômica - Ramon Santos Cerqueira)
   const directPixPayload = generatePixCopyPaste({
     pixKey: SUBSCRIPTION_PIX_RECEIVER.pixKey,
     merchantName: SUBSCRIPTION_PIX_RECEIVER.beneficiaryName,
@@ -164,7 +161,7 @@ export function PlanUpgradeCard({ onSuccess }: PlanUpgradeCardProps) {
   const onError = (error: any) => {
     console.error("Erro no Brick do Mercado Pago:", error);
     setErrorMessage(
-      "Erro ao carregar o formulário de Cartão. Utilize a aba Pix Direto para liberação rápida."
+      "Não foi possível carregar o módulo de cartão. Utilize a aba Pix Direto para liberação imediata."
     );
   };
 
@@ -172,8 +169,8 @@ export function PlanUpgradeCard({ onSuccess }: PlanUpgradeCardProps) {
 
   if (loading) {
     return (
-      <div className="p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-4 border-indigo-600 border-t-transparent" />
+      <div className="p-8 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-2 border-blue-600 border-t-transparent" />
       </div>
     );
   }
@@ -182,281 +179,286 @@ export function PlanUpgradeCard({ onSuccess }: PlanUpgradeCardProps) {
 
   return (
     <div className="space-y-6">
-      {/* STATUS DA ASSINATURA ATUAL */}
-      <div className="p-6 rounded-3xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white shadow-lg border border-indigo-900/50 flex flex-col md:flex-row md:items-center justify-between gap-4 relative overflow-hidden">
-        <div className="space-y-1 z-10">
+      {/* STATUS DA LICENÇA OPERACIONAL */}
+      <div className="p-6 rounded-xl bg-[#0f172a] text-white border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="space-y-1">
           <div className="flex items-center space-x-2">
             <span
-              className={`px-3 py-1 rounded-full text-xs font-black tracking-wider uppercase flex items-center space-x-1.5 ${
+              className={`px-2.5 py-0.5 rounded text-[10px] font-bold tracking-wider uppercase border ${
                 isProActive
-                  ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
-                  : "bg-rose-500/20 text-rose-300 border border-rose-500/40"
+                  ? "bg-emerald-950 text-emerald-400 border-emerald-800"
+                  : "bg-amber-950 text-amber-400 border-amber-800"
               }`}
             >
-              <Crown className="w-3.5 h-3.5" />
-              <span>
-                Plano Atual:{" "}
-                {subData?.plan === "PREMIUM"
-                  ? "PREMIUM AUTOMATIZADO"
-                  : subData?.plan === "PRO"
-                  ? "PRO COPILOTO MEI"
-                  : "DEGUSTAÇÃO (LIMITADO A 7 LANÇAMENTOS)"}
-              </span>
+              Licença Vigente:{" "}
+              {subData?.plan === "PREMIUM"
+                ? "CORPORATE PREMIUM"
+                : subData?.plan === "PRO"
+                ? "PROFISSIONAL PRO"
+                : "BÁSICO (AVALIAÇÃO — 7 LANÇAMENTOS)"}
             </span>
           </div>
-          <h2 className="text-xl font-extrabold text-white">
+          <h2 className="text-lg font-bold text-white pt-1">
             {isProActive
-              ? "Sua conta possui acesso total desbloqueado!"
-              : "Seu plano atual é apenas de teste (7 lançamentos e 1 recibo)"}
+              ? "Licença operacional ativa com escrituração e módulos ilimitados."
+              : "Ambiente em modo de avaliação (limitado a 7 lançamentos e 1 recibo)."}
           </h2>
-          <p className="text-xs text-slate-300">
+          <p className="text-xs text-slate-400">
             {isProActive && subData?.planExpiresAt
-              ? `Assinatura válida até ${new Date(subData.planExpiresAt).toLocaleDateString("pt-BR")}`
-              : "Desbloqueie cobrança Pix no WhatsApp, fluxo projetado 90 dias, conciliação OFX e recibos ilimitados."}
+              ? `Vigência contratual até ${new Date(subData.planExpiresAt).toLocaleDateString("pt-BR")}`
+              : "Contrate a licença PRO ou PREMIUM para habilitar conciliação OFX, projeção 90 dias e cobrança Pix ilimitada."}
           </p>
         </div>
 
         {!isProActive && !showCheckout && (
           <button
             onClick={() => openCheckoutForPlan("PRO")}
-            className="z-10 py-3.5 px-6 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-black text-sm shadow-lg shadow-emerald-500/25 active:scale-95 transition-all flex items-center justify-center space-x-2 shrink-0"
+            className="py-2.5 px-5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs transition-colors shrink-0"
           >
-            <Zap className="w-4 h-4 fill-current" />
-            <span>Liberar Acesso PRO via Pix</span>
+            Contratar Licença PRO via Pix
           </button>
         )}
       </div>
 
-      {/* TABELA DE PREÇOS OTIMIZADA PARA RENTABILIDADE (QUANDO NÃO ESTÁ NO CHECKOUT) */}
+      {/* TABELA CORPORATIVA DE PLANOS */}
       {!showCheckout && !isProActive && (
         <div className="space-y-5">
-          {/* Seletor Mensal vs Anual (Padrão: Anual para maximizar caixa imediato) */}
           <div className="flex items-center justify-center space-x-2">
             <button
               type="button"
               onClick={() => setBillingCycle("MONTHLY")}
-              className={`px-4 py-2.5 rounded-xl text-xs font-black transition-all ${
+              className={`px-4 py-2 rounded-lg text-xs font-semibold transition-colors border ${
                 billingCycle === "MONTHLY"
-                  ? "bg-indigo-600 text-white shadow-sm"
-                  : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                  ? "bg-slate-900 dark:bg-blue-600 text-white border-slate-900 dark:border-blue-600"
+                  : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-700"
               }`}
             >
-              Plano Mensal
+              Faturamento Mensal
             </button>
             <button
               type="button"
               onClick={() => setBillingCycle("ANNUAL")}
-              className={`px-4 py-2.5 rounded-xl text-xs font-black transition-all flex items-center space-x-1.5 ${
+              className={`px-4 py-2 rounded-lg text-xs font-semibold transition-colors border ${
                 billingCycle === "ANNUAL"
-                  ? "bg-emerald-600 text-white shadow-md shadow-emerald-500/20"
-                  : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                  ? "bg-slate-900 dark:bg-blue-600 text-white border-slate-900 dark:border-blue-600"
+                  : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-700"
               }`}
             >
-              <span>Plano Anual no Pix (38% de Desconto — Recomendado ⚡)</span>
+              Contrato Anual à Vista no Pix (Desconto Corporativo de 38%)
             </button>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {/* PLANO GRATUITO (DEGUSTAÇÃO ESTRITA) */}
-            <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4 flex flex-col justify-between opacity-85">
+            {/* PLANO AVALIAÇÃO */}
+            <div className="p-6 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-5 flex flex-col justify-between">
               <div className="space-y-4">
-                <div>
-                  <span className="text-xs font-bold text-rose-500 uppercase tracking-wider">
-                    Apenas Degustação
+                <div className="border-b border-slate-100 dark:border-slate-800 pb-4">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                    Homologação / Teste
                   </span>
-                  <h3 className="text-2xl font-black text-slate-900 dark:text-white">Grátis</h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                    Para conhecer a tela do sistema antes de assinar.
+                  <h3 className="text-xl font-bold text-slate-900 dark:text-white mt-0.5">
+                    Avaliação
+                  </h3>
+                  <p className="text-2xl font-mono font-bold text-slate-900 dark:text-white mt-2">
+                    R$ 0,00
+                  </p>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Acesso restrito para validação da interface.
                   </p>
                 </div>
                 <ul className="space-y-2.5 text-xs text-slate-600 dark:text-slate-300">
                   <li className="flex items-center space-x-2">
                     <Check className="w-4 h-4 text-slate-400 shrink-0" />
-                    <span>Trava em <strong>7 lançamentos</strong> no mês</span>
+                    <span>Limite de <strong>7 lançamentos</strong> mensais</span>
                   </li>
                   <li className="flex items-center space-x-2">
                     <Check className="w-4 h-4 text-slate-400 shrink-0" />
-                    <span>Apenas <strong>1 recibo</strong> de teste</span>
+                    <span>Emissão de <strong>1 recibo</strong> para teste</span>
                   </li>
                   <li className="flex items-center space-x-2">
                     <Check className="w-4 h-4 text-slate-400 shrink-0" />
-                    <span>Máximo de <strong>3 clientes</strong></span>
+                    <span>Cadastro de até <strong>3 tomadores</strong></span>
                   </li>
                   <li className="flex items-center space-x-2 text-slate-400 line-through">
-                    <Lock className="w-4 h-4 text-rose-400 shrink-0" />
-                    <span>Sem importação de extrato OFX/CSV</span>
+                    <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    <span>Conciliação bancária OFX / CSV</span>
                   </li>
                   <li className="flex items-center space-x-2 text-slate-400 line-through">
-                    <Lock className="w-4 h-4 text-rose-400 shrink-0" />
-                    <span>Sem cobrança ilimitada via Pix WhatsApp</span>
+                    <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    <span>Projeção de tesouraria 60 / 90 dias</span>
                   </li>
                   <li className="flex items-center space-x-2 text-slate-400 line-through">
-                    <Lock className="w-4 h-4 text-rose-400 shrink-0" />
-                    <span>Sem Dossiê Contábil p/ Bancos</span>
+                    <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    <span>Dossiê Contábil PDF para Bancos</span>
                   </li>
                 </ul>
               </div>
-              <span className="block text-center py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-500">
-                Modo Teste Atual
+              <span className="block text-center py-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-500">
+                Modalidade Atual
               </span>
             </div>
 
-            {/* PLANO PRO (CARRO-CHEFE DE CONVERSÃO) */}
-            <div className="p-6 rounded-3xl bg-gradient-to-b from-indigo-50/70 to-purple-50/70 dark:from-indigo-950/30 dark:to-purple-950/30 border-2 border-indigo-500 dark:border-indigo-400 relative space-y-4 shadow-xl flex flex-col justify-between">
-              <span className="absolute -top-3 right-6 px-3 py-0.5 rounded-full bg-gradient-to-r from-indigo-600 to-purple-600 text-white text-[10px] font-black uppercase tracking-wider shadow-md">
-                Mais Vendido • Melhor Custo-Benefício
+            {/* PLANO PRO */}
+            <div className="p-6 rounded-xl bg-white dark:bg-slate-900 border-2 border-blue-600 relative space-y-5 shadow-md flex flex-col justify-between">
+              <span className="absolute -top-3 right-5 px-2.5 py-0.5 rounded bg-blue-600 text-white text-[10px] font-bold uppercase tracking-wider">
+                Licença Recomendada
               </span>
               <div className="space-y-4">
-                <div>
-                  <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">
-                    Copiloto PRO MEI
+                <div className="border-b border-slate-100 dark:border-slate-800 pb-4">
+                  <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider">
+                    Gestão Operacional Completa
                   </span>
+                  <h3 className="text-xl font-bold text-slate-900 dark:text-white mt-0.5">
+                    Profissional PRO
+                  </h3>
                   {billingCycle === "ANNUAL" ? (
-                    <div>
-                      <div className="flex items-baseline space-x-2">
-                        <h3 className="text-3xl font-black text-slate-900 dark:text-white">
+                    <div className="mt-2">
+                      <div className="flex items-baseline space-x-1.5">
+                        <span className="text-2xl font-mono font-bold text-slate-900 dark:text-white">
                           R$ 24,75
-                        </h3>
-                        <span className="text-xs font-bold text-slate-500">/mês</span>
+                        </span>
+                        <span className="text-xs text-slate-500">/mês</span>
                       </div>
-                      <p className="text-xs font-extrabold text-emerald-600 dark:text-emerald-400 mt-0.5">
-                        R$ 297,00 à vista no Pix (Economia de R$ 181,80/ano)
+                      <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 mt-0.5">
+                        R$ 297,00/ano à vista no Pix (Economia de R$ 181,80)
                       </p>
                     </div>
                   ) : (
-                    <div>
-                      <h3 className="text-3xl font-black text-slate-900 dark:text-white">
-                        R$ 39,90 <span className="text-xs font-semibold text-slate-500">/mês</span>
-                      </h3>
-                      <p className="text-xs text-slate-500 mt-0.5">
-                        Renovação mensal sem fidelidade
-                      </p>
+                    <div className="mt-2">
+                      <span className="text-2xl font-mono font-bold text-slate-900 dark:text-white">
+                        R$ 39,90
+                      </span>
+                      <span className="text-xs text-slate-500"> /mês</span>
+                      <p className="text-xs text-slate-500 mt-0.5">Ciclo mensal renovável</p>
                     </div>
                   )}
                 </div>
 
-                <ul className="space-y-2.5 text-xs font-medium text-slate-700 dark:text-slate-200">
+                <ul className="space-y-2.5 text-xs text-slate-700 dark:text-slate-200">
                   <li className="flex items-center space-x-2">
-                    <Check className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
-                    <span className="font-bold">Lançamentos, Clientes e Recibos Ilimitados</span>
+                    <Check className="w-4 h-4 text-blue-600 shrink-0" />
+                    <span className="font-semibold">Escrituração, Tomadores e Recibos Ilimitados</span>
                   </li>
                   <li className="flex items-center space-x-2">
-                    <Check className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
-                    <span><strong>Cobrança Pix Copia e Cola</strong> + Disparo WhatsApp</span>
+                    <Check className="w-4 h-4 text-blue-600 shrink-0" />
+                    <span>Carteira de Cobrança Pix EMV + Notificação WhatsApp</span>
                   </li>
                   <li className="flex items-center space-x-2">
-                    <Check className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
-                    <span>Fluxo de Caixa Projetado <strong>30 / 60 / 90 dias</strong></span>
+                    <Check className="w-4 h-4 text-blue-600 shrink-0" />
+                    <span>Projeção de Fluxo de Caixa 30 / 60 / 90 dias</span>
                   </li>
                   <li className="flex items-center space-x-2">
-                    <Check className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
-                    <span><strong>Importação de Extrato Bancário OFX/CSV</strong></span>
+                    <Check className="w-4 h-4 text-blue-600 shrink-0" />
+                    <span>Conciliação de Extrato Bancário OFX e CSV</span>
                   </li>
                   <li className="flex items-center space-x-2">
-                    <Check className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
-                    <span>Separação Conta Pessoal (PF) x Negócio (PJ)</span>
+                    <Check className="w-4 h-4 text-blue-600 shrink-0" />
+                    <span>Segregação Contábil PF x PJ e Cálculo de Pró-Labore</span>
                   </li>
                   <li className="flex items-center space-x-2">
-                    <Check className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
-                    <span>Cálculo de Lucro Isento IRPF & DASN-SIMEI</span>
+                    <Check className="w-4 h-4 text-blue-600 shrink-0" />
+                    <span>Apuração de Isenção IRPF & Consolidado DASN-SIMEI</span>
                   </li>
                 </ul>
               </div>
 
               <button
                 onClick={() => openCheckoutForPlan("PRO")}
-                className="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-black text-sm shadow-lg shadow-indigo-500/25 active:scale-95 transition-all flex items-center justify-center space-x-2"
+                className="w-full py-2.5 px-5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs transition-colors flex items-center justify-center space-x-2"
               >
                 <span>
                   {billingCycle === "ANNUAL"
-                    ? "Assinar PRO Anual (R$ 297 no Pix)"
-                    : "Assinar PRO Mensal (R$ 39,90)"}
+                    ? "Contratar PRO Anual (R$ 297,00)"
+                    : "Contratar PRO Mensal (R$ 39,90)"}
                 </span>
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>
 
-            {/* PLANO PREMIUM (TICKET ALTO) */}
-            <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border-2 border-purple-500/40 dark:border-purple-500/30 space-y-4 flex flex-col justify-between">
+            {/* PLANO PREMIUM */}
+            <div className="p-6 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 space-y-5 flex flex-col justify-between">
               <div className="space-y-4">
-                <div>
-                  <span className="text-xs font-bold text-purple-600 dark:text-purple-400 uppercase tracking-wider">
-                    VIP & Blindagem Fiscal
+                <div className="border-b border-slate-100 dark:border-slate-800 pb-4">
+                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                    Governança & Crédito Bancário
                   </span>
+                  <h3 className="text-xl font-bold text-slate-900 dark:text-white mt-0.5">
+                    Corporate PREMIUM
+                  </h3>
                   {billingCycle === "ANNUAL" ? (
-                    <div>
-                      <div className="flex items-baseline space-x-2">
-                        <h3 className="text-3xl font-black text-slate-900 dark:text-white">
+                    <div className="mt-2">
+                      <div className="flex items-baseline space-x-1.5">
+                        <span className="text-2xl font-mono font-bold text-slate-900 dark:text-white">
                           R$ 41,40
-                        </h3>
-                        <span className="text-xs font-bold text-slate-500">/mês</span>
+                        </span>
+                        <span className="text-xs text-slate-500">/mês</span>
                       </div>
-                      <p className="text-xs font-extrabold text-purple-600 dark:text-purple-400 mt-0.5">
-                        R$ 497,00 à vista no Pix (Economia de R$ 341,80/ano)
+                      <p className="text-xs font-semibold text-slate-600 dark:text-slate-300 mt-0.5">
+                        R$ 497,00/ano à vista no Pix (Economia de R$ 341,80)
                       </p>
                     </div>
                   ) : (
-                    <div>
-                      <h3 className="text-3xl font-black text-slate-900 dark:text-white">
-                        R$ 69,90 <span className="text-xs font-semibold text-slate-500">/mês</span>
-                      </h3>
-                      <p className="text-xs text-slate-500 mt-0.5">
-                        Para MEIs que emitem nota PJ e buscam crédito
-                      </p>
+                    <div className="mt-2">
+                      <span className="text-2xl font-mono font-bold text-slate-900 dark:text-white">
+                        R$ 69,90
+                      </span>
+                      <span className="text-xs text-slate-500"> /mês</span>
+                      <p className="text-xs text-slate-500 mt-0.5">Ciclo mensal renovável</p>
                     </div>
                   )}
                 </div>
 
                 <ul className="space-y-2.5 text-xs text-slate-600 dark:text-slate-300">
                   <li className="flex items-center space-x-2">
-                    <Check className="w-4 h-4 text-purple-500 shrink-0" />
-                    <span className="font-bold">Tudo do Plano PRO incluso</span>
+                    <Check className="w-4 h-4 text-slate-800 dark:text-slate-200 shrink-0" />
+                    <span className="font-semibold">Todos os módulos da licença PRO</span>
                   </li>
                   <li className="flex items-center space-x-2">
-                    <Check className="w-4 h-4 text-purple-500 shrink-0" />
-                    <span><strong>Dossiê Contábil PDF</strong> p/ Bancos e Crédito</span>
+                    <Check className="w-4 h-4 text-slate-800 dark:text-slate-200 shrink-0" />
+                    <span>Emissão de <strong>Dossiê Contábil PDF</strong> p/ Bancos</span>
                   </li>
                   <li className="flex items-center space-x-2">
-                    <Check className="w-4 h-4 text-purple-500 shrink-0" />
-                    <span>Simulador de Desenquadramento + Contador Convidado</span>
+                    <Check className="w-4 h-4 text-slate-800 dark:text-slate-200 shrink-0" />
+                    <span>Simulador de Desenquadramento SIMEI → Simples</span>
                   </li>
                   <li className="flex items-center space-x-2">
-                    <Check className="w-4 h-4 text-purple-500 shrink-0" />
-                    <span>Conector Configurável <strong>NFS-e Nacional (ADN)</strong></span>
+                    <Check className="w-4 h-4 text-slate-800 dark:text-slate-200 shrink-0" />
+                    <span>Parametrização Técnica NFS-e Nacional (ADN)</span>
                   </li>
                   <li className="flex items-center space-x-2">
-                    <Check className="w-4 h-4 text-purple-500 shrink-0" />
-                    <span>Atendimento VIP Prioritário via WhatsApp</span>
+                    <Check className="w-4 h-4 text-slate-800 dark:text-slate-200 shrink-0" />
+                    <span>Suporte Técnico Prioritário via WhatsApp</span>
                   </li>
                 </ul>
               </div>
 
               <button
                 onClick={() => openCheckoutForPlan("PREMIUM")}
-                className="w-full py-3.5 px-6 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-black text-sm hover:opacity-90 transition-all flex items-center justify-center space-x-2"
+                className="w-full py-2.5 px-5 rounded-lg bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-semibold text-xs hover:opacity-90 transition-opacity flex items-center justify-center space-x-2"
               >
                 <span>
                   {billingCycle === "ANNUAL"
-                    ? "Assinar PREMIUM Anual (R$ 497)"
-                    : "Assinar PREMIUM Mensal (R$ 69,90)"}
+                    ? "Contratar PREMIUM Anual (R$ 497,00)"
+                    : "Contratar PREMIUM Mensal (R$ 69,90)"}
                 </span>
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* TELA DE CHECKOUT: ABA 1 = PIX DIRETO CAIXA ECONÔMICA (0% TAXA) | ABA 2 = CARTÃO MERCADO PAGO */}
+      {/* CHECKOUT CORPORATIVO */}
       {showCheckout && !paymentSuccess && !pixData && (
-        <div className="p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border-2 border-indigo-500/50 shadow-2xl space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4 gap-3">
+        <div className="p-6 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 shadow-md space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4 gap-3">
             <div>
-              <span className="text-[11px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                Checkout Oficial — Plano {selectedPlanName} ({billingCycle === "ANNUAL" ? "Anual 12 Meses" : "Mensal 30 Dias"})
+              <span className="text-[10px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
+                Ordem de Licenciamento — Plano {selectedPlanName} (
+                {billingCycle === "ANNUAL" ? "Anual 12 Meses" : "Mensal 30 Dias"})
               </span>
-              <h3 className="text-xl font-black text-slate-900 dark:text-white flex items-center space-x-2 mt-0.5">
-                <span>Valor Total: R$ {selectedPlanAmount.toFixed(2).replace(".", ",")}</span>
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white mt-0.5 font-mono">
+                Valor de Liquidação: R$ {selectedPlanAmount.toFixed(2).replace(".", ",")}
               </h3>
             </div>
 
@@ -464,147 +466,138 @@ export function PlanUpgradeCard({ onSuccess }: PlanUpgradeCardProps) {
               <button
                 type="button"
                 onClick={() => setCheckoutTab("DIRECT_PIX")}
-                className={`px-4 py-2 rounded-xl text-xs font-black flex items-center space-x-1.5 transition-all ${
+                className={`px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center space-x-1.5 border ${
                   checkoutTab === "DIRECT_PIX"
-                    ? "bg-emerald-600 text-white shadow-sm"
-                    : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                    ? "bg-slate-900 dark:bg-blue-600 text-white border-slate-900 dark:border-blue-600"
+                    : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700"
                 }`}
               >
-                <QrCode className="w-4 h-4" />
-                <span>Pix Direto (Caixa Econômica)</span>
+                <QrCode className="w-3.5 h-3.5" />
+                <span>Transferência Pix (Caixa Econômica)</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setCheckoutTab("CARD")}
-                className={`px-4 py-2 rounded-xl text-xs font-black flex items-center space-x-1.5 transition-all ${
+                className={`px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center space-x-1.5 border ${
                   checkoutTab === "CARD"
-                    ? "bg-indigo-600 text-white shadow-sm"
-                    : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                    ? "bg-slate-900 dark:bg-blue-600 text-white border-slate-900 dark:border-blue-600"
+                    : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700"
                 }`}
               >
-                <CreditCard className="w-4 h-4" />
+                <CreditCard className="w-3.5 h-3.5" />
                 <span>Cartão de Crédito</span>
               </button>
 
               <button
                 onClick={() => setShowCheckout(false)}
-                className="px-3 py-2 text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 font-bold"
+                className="px-3 py-2 text-xs text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 font-semibold"
               >
-                Voltar
+                Cancelar
               </button>
             </div>
           </div>
 
           {checkoutTab === "DIRECT_PIX" ? (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-              {/* Dados Bancários Oficiais Caixa Econômica */}
-              <div className="lg:col-span-6 p-6 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-4">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              <div className="lg:col-span-6 p-5 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-4">
                 <div className="flex items-center space-x-3">
-                  <div className="p-3 rounded-2xl bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400">
-                    <Landmark className="w-6 h-6" />
+                  <div className="p-2.5 rounded-lg bg-slate-900 text-white">
+                    <Landmark className="w-5 h-5" />
                   </div>
                   <div>
-                    <span className="text-[10px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                      Transferência Pix Direta
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                      Dados Bancários para Liquidação
                     </span>
-                    <h4 className="text-base font-black text-slate-900 dark:text-white">
+                    <h4 className="text-sm font-bold text-slate-900 dark:text-white">
                       {SUBSCRIPTION_PIX_RECEIVER.bankName}
                     </h4>
                   </div>
                 </div>
 
-                <div className="space-y-2.5 text-xs bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
+                <div className="space-y-2 text-xs bg-white dark:bg-slate-900 p-4 rounded-lg border border-slate-200 dark:border-slate-800">
                   <div className="flex justify-between">
-                    <span className="text-slate-500">Favorecido:</span>
-                    <strong className="text-slate-900 dark:text-white font-black">
+                    <span className="text-slate-500">Titular Favorecido:</span>
+                    <strong className="text-slate-900 dark:text-white font-bold">
                       {SUBSCRIPTION_PIX_RECEIVER.beneficiaryName}
                     </strong>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-500">Instituição:</span>
-                    <strong className="text-slate-900 dark:text-white font-bold">
+                    <span className="text-slate-500">Instituição Financeira:</span>
+                    <strong className="text-slate-900 dark:text-white font-semibold">
                       {SUBSCRIPTION_PIX_RECEIVER.bankName}
                     </strong>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-slate-500">Chave Pix (CPF):</span>
                     <div className="flex items-center space-x-2">
-                      <strong className="font-mono text-sm text-indigo-600 dark:text-indigo-400">
+                      <strong className="font-mono text-xs text-blue-600 dark:text-blue-400">
                         {SUBSCRIPTION_PIX_RECEIVER.pixKey}
                       </strong>
                       <button
                         type="button"
                         onClick={handleCopyRawKey}
-                        className="px-2 py-1 rounded bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 font-bold text-[10px]"
+                        className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-[10px] border border-slate-200 dark:border-slate-700"
                       >
-                        {copiedKey ? "✓ Copiada" : "Copiar CPF"}
+                        {copiedKey ? "Copiado" : "Copiar CPF"}
                       </button>
                     </div>
                   </div>
                   <div className="flex justify-between pt-2 border-t border-slate-100 dark:border-slate-800">
-                    <span className="text-slate-500">Valor Exato a Transferir:</span>
-                    <strong className="text-base font-black text-emerald-600 dark:text-emerald-400">
+                    <span className="text-slate-500">Valor do Documento:</span>
+                    <strong className="text-sm font-mono font-bold text-slate-900 dark:text-white">
                       R$ {selectedPlanAmount.toFixed(2).replace(".", ",")}
                     </strong>
                   </div>
                 </div>
-
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-                  📌 <strong>Como funciona:</strong> Copie o código Pix Copia e Cola ao lado (já vem com o valor de{" "}
-                  <strong>R$ {selectedPlanAmount.toFixed(2).replace(".", ",")}</strong> preenchido) ou transfira usando a chave CPF{" "}
-                  <strong>{SUBSCRIPTION_PIX_RECEIVER.pixKey}</strong> na Caixa Econômica Federal.
-                </p>
               </div>
 
-              {/* Código Pix Copia e Cola (BR Code Padrão Banco Central) */}
               <div className="lg:col-span-6 space-y-4">
-                <div className="space-y-2">
-                  <label className="block text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                    1. Pix Copia e Cola (Com valor de R$ {selectedPlanAmount.toFixed(2).replace(".", ",")} já preenchido)
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                    1. Payload EMV Pix Copia e Cola (R$ {selectedPlanAmount.toFixed(2).replace(".", ",")})
                   </label>
                   <div className="flex gap-2">
                     <input
                       type="text"
                       readOnly
                       value={directPixPayload}
-                      className="w-full px-3.5 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300 font-mono truncate"
+                      className="w-full px-3 py-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300 font-mono truncate"
                     />
                     <button
                       type="button"
                       onClick={() => handleCopyPix(directPixPayload)}
-                      className="py-3 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs flex items-center space-x-1.5 shrink-0 shadow-md shadow-emerald-500/20 active:scale-95 transition-all"
+                      className="py-2.5 px-4 rounded-lg bg-slate-900 dark:bg-blue-600 text-white font-semibold text-xs flex items-center space-x-1.5 shrink-0"
                     >
-                      {copiedPix ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                      <span>{copiedPix ? "Pix Copiado!" : "Copiar Pix"}</span>
+                      {copiedPix ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                      <span>{copiedPix ? "Copiado" : "Copiar Código"}</span>
                     </button>
                   </div>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 space-y-3">
-                  <p className="text-xs font-bold text-indigo-950 dark:text-indigo-200">
-                    2. Já realizou o Pix para Ramon Santos Cerqueira?
+                <div className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3">
+                  <p className="text-xs font-bold text-slate-900 dark:text-white">
+                    2. Confirmação de Liquidação e Liberação Imediata
                   </p>
-                  <p className="text-[11px] text-slate-600 dark:text-slate-300">
-                    Clique abaixo para enviar o comprovante pelo WhatsApp e liberar seu acesso{" "}
-                    <strong>{selectedPlanName}</strong> imediatamente:
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Após efetuar a transferência Pix para Ramon Santos Cerqueira, encaminhe o comprovante para ativação imediata da licença <strong>{selectedPlanName}</strong>:
                   </p>
                   <a
                     href={`https://wa.me/?text=${encodeURIComponent(
-                      `Olá Ramon! Acabei de realizar o Pix de R$ ${selectedPlanAmount
+                      `Olá Ramon! Realizei a transferência Pix de R$ ${selectedPlanAmount
                         .toFixed(2)
                         .replace(".", ",")} para a chave CPF ${
                         SUBSCRIPTION_PIX_RECEIVER.pixKey
-                      } (Caixa Econômica) referente à assinatura do Plano ${selectedPlanName} (${
+                      } (Caixa Econômica) referente ao licenciamento do Plano ${selectedPlanName} (${
                         billingCycle === "ANNUAL" ? "Anual" : "Mensal"
-                      }) do MEI Fácil. Segue o comprovante para liberação:`
+                      }) no MEI Fácil ERP. Segue comprovante para ativação:`
                     )}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-full py-3 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs flex items-center justify-center space-x-2 shadow-md"
+                    className="w-full py-2.5 px-4 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white font-semibold text-xs flex items-center justify-center space-x-2"
                   >
                     <MessageCircle className="w-4 h-4" />
-                    <span>Enviar Comprovante Pix & Ativar Plano Agora</span>
+                    <span>Encaminhar Comprovante & Solicitar Ativação</span>
                   </a>
                 </div>
               </div>
@@ -612,7 +605,7 @@ export function PlanUpgradeCard({ onSuccess }: PlanUpgradeCardProps) {
           ) : (
             <div className="space-y-4">
               {errorMessage && (
-                <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-bold flex items-center space-x-2">
+                <div className="p-3.5 rounded-lg bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-semibold flex items-center space-x-2">
                   <AlertCircle className="w-4 h-4 shrink-0" />
                   <span>{errorMessage}</span>
                 </div>
@@ -632,66 +625,51 @@ export function PlanUpgradeCard({ onSuccess }: PlanUpgradeCardProps) {
         </div>
       )}
 
-      {/* SUCESSO DO PAGAMENTO */}
       {paymentSuccess && (
-        <div className="p-8 rounded-3xl bg-emerald-500/10 border border-emerald-500/30 text-center space-y-4">
-          <div className="inline-flex p-4 rounded-full bg-emerald-500 text-white shadow-lg shadow-emerald-500/30">
-            <CheckCircle2 className="w-8 h-8" />
-          </div>
-          <h3 className="text-2xl font-black text-slate-900 dark:text-white">
-            Pagamento Aprovado!
+        <div className="p-6 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-center space-y-3">
+          <CheckCircle2 className="w-8 h-8 text-emerald-600 mx-auto" />
+          <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+            Licença Ativada com Sucesso
           </h3>
-          <p className="text-sm text-slate-600 dark:text-slate-300 max-w-md mx-auto">
-            Parabéns! Sua conta agora é <strong>{selectedPlanName} MEI Fácil</strong>. Todos os recursos ilimitados já estão disponíveis.
+          <p className="text-xs text-slate-600 dark:text-slate-300 max-w-md mx-auto">
+            Sua conta agora opera sob a licença <strong>{selectedPlanName}</strong> com todos os recursos habilitados.
           </p>
           <button
             onClick={() => {
               setPaymentSuccess(false);
               setShowCheckout(false);
             }}
-            className="py-3 px-8 rounded-xl bg-emerald-600 text-white font-bold text-sm shadow-md hover:bg-emerald-500 active:scale-95 transition-all"
+            className="py-2 px-6 rounded-lg bg-slate-900 text-white font-semibold text-xs"
           >
-            Acessar Recursos Desbloqueados
+            Retornar ao Painel
           </button>
         </div>
       )}
 
-      {/* PIX QR CODE MERCADO PAGO (FALLBACK) */}
       {pixData && !paymentSuccess && (
-        <div className="p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl text-center space-y-6">
-          <div className="space-y-1">
-            <div className="inline-flex p-3 rounded-2xl bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 mb-2">
-              <QrCode className="w-8 h-8" />
-            </div>
-            <h3 className="text-xl font-black text-slate-900 dark:text-white">
-              Pague com Pix para Ativar Agora
-            </h3>
-          </div>
-
+        <div className="p-6 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center space-y-4">
+          <h3 className="text-base font-bold text-slate-900 dark:text-white">
+            Liquidação via Pix
+          </h3>
           <div className="space-y-2 max-w-md mx-auto">
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
-              Chave Pix Copia e Cola
-            </label>
             <div className="flex gap-2">
               <input
                 type="text"
                 readOnly
                 value={pixData.qrCode}
-                className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 font-mono truncate"
+                className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-mono truncate"
               />
               <button
                 onClick={() => handleCopyPix(pixData.qrCode)}
-                className="py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs flex items-center space-x-1 shrink-0 active:scale-95 transition-all"
+                className="py-2 px-4 rounded-lg bg-slate-900 text-white font-semibold text-xs shrink-0"
               >
-                {copiedPix ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                <span>{copiedPix ? "Copiado!" : "Copiar"}</span>
+                {copiedPix ? "Copiado" : "Copiar"}
               </button>
             </div>
           </div>
-
-          <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/50 text-amber-700 dark:text-amber-300 text-xs font-medium flex items-center justify-center space-x-2 max-w-md mx-auto">
-            <Clock className="w-4 h-4 shrink-0" />
-            <span>Assim que o pagamento for concluído, o plano será liberado.</span>
+          <div className="text-xs text-slate-500 flex items-center justify-center space-x-1.5">
+            <Clock className="w-3.5 h-3.5" />
+            <span>Aguardando compensação bancária automática.</span>
           </div>
         </div>
       )}
